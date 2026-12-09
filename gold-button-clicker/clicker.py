@@ -68,21 +68,19 @@ def find_button(screen_bgr, template, scales, threshold):
 
 
 if sys.platform == "win32":
-    from ctypes import wintypes
-
     _ULONG_PTR = ctypes.c_size_t
 
     class _MOUSEINPUT(ctypes.Structure):
-        _fields_ = [("dx", wintypes.LONG), ("dy", wintypes.LONG),
-                    ("mouseData", wintypes.DWORD), ("dwFlags", wintypes.DWORD),
-                    ("time", wintypes.DWORD), ("dwExtraInfo", _ULONG_PTR)]
+        _fields_ = [("dx", ctypes.c_int32), ("dy", ctypes.c_int32),
+                    ("mouseData", ctypes.c_uint32), ("dwFlags", ctypes.c_uint32),
+                    ("time", ctypes.c_uint32), ("dwExtraInfo", _ULONG_PTR)]
 
     class _INPUT(ctypes.Structure):
         class _U(ctypes.Union):
             # sized for the largest member (KEYBDINPUT/HARDWAREINPUT are smaller)
             _fields_ = [("mi", _MOUSEINPUT)]
         _anonymous_ = ("u",)
-        _fields_ = [("type", wintypes.DWORD), ("u", _U)]
+        _fields_ = [("type", ctypes.c_uint32), ("u", _U)]
 
     _MOVE, _LEFTDOWN, _LEFTUP = 0x0001, 0x0002, 0x0004
 
