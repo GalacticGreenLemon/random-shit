@@ -67,14 +67,61 @@ def find_button(screen_bgr, template, scales, threshold):
     return None
 
 
-def click_at(x, y):
-    # Roblox often ignores a click unless the mouse actually moved first.
-    pyautogui.moveTo(x, y)
-    pyautogui.moveRel(1, 0)
-    pyautogui.moveRel(-1, 0)
-    pyautogui.mouseDown()
-    time.sleep(0.03)
-    pyautogui.mouseUp()
+if sys.platform == "win32":
+    from ctypes import wintypes
+
+    _ULONG_PTR = ctypes.c_size_t
+
+    class _MOUSEINPUT(ctypes.Structure):
+        _fields_ = [("dx", wintypes.LONG), ("dy", wintypes.LONG),
+                    ("mouseData", wintypes.DWORD), ("dwFlags", wintypes.DWORD),
+                    ("time", wintypes.DWORD), ("dwExtraInfo", _ULONG_PTR)]
+
+    class _INPUT(ctypes.Structure):
+        class _U(ctypes.Union):
+            # sized for the largest member (KEYBDINPUT/HARDWAREINPUT are smaller)
+            _fields_ = [("mi", _MOUSEINPUT)]
+        _anonymous_ = ("u",)
+        _fields_ = [("type", wintypes.DWORD), ("u", _U)]
+
+    _MOVE, _LEFTDOWN, _LEFTUP = 0x0001, 0x0002, 0x0004
+
+    def _send_mouse(flags, dx=0, dy=0):
+        inp = _INPUT(type=0)  # INPUT_MOUSE
+        inp.mi = _MOUSEINPUT(dx, dy, 0, flags, 0, 0)
+        ctypes.windll.user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(_INPUT))
+
+    def _set_cursor(x, y):
+        ctypes.windll.user32.SetCursorPos(int(x), int(y))
+else:
+    def _send_mouse(flags, dx=0, dy=0):
+        if flags & 0x0001:
+            pyautogui.moveRel(dx, dy)
+        if flags & 0x0002:
+            pyautogui.mouseDown()
+        if flags & 0x0004:
+            pyautogui.mouseUp()
+
+    def _set_cursor(x, y):
+        pyautogui.moveTo(x, y)
+
+    _MOVE, _LEFTDOWN, _LEFTUP = 0x0001, 0x0002, 0x0004
+
+
+def click_at(x, y, hover=0.08, hold=0.06):
+    """Click the way Roblox notices: get there, wiggle, wait a frame or two, press, hold, release."""
+    mx, my = pyautogui.position()
+    if mx <= 2 and my <= 2:  # emergency stop corner
+        raise pyautogui.FailSafeException()
+    _set_cursor(x, y)
+    # Real relative moves, so Roblox registers that the mouse is over the button
+    _send_mouse(_MOVE, 1, 0)
+    time.sleep(0.02)
+    _send_mouse(_MOVE, -1, 0)
+    time.sleep(hover)  # let Roblox update which button is hovered
+    _send_mouse(_LEFTDOWN)
+    time.sleep(hold)
+    _send_mouse(_LEFTUP)
 
 
 def main():
@@ -85,6 +132,10 @@ def main():
                     help="how sure it must be before clicking, 0-1 (default 0.70)")
     ap.add_argument("--interval", type=float, default=0.15,
                     help="seconds between screen checks (default 0.15)")
+    ap.add_argument("--hover", type=float, default=0.08,
+                    help="seconds to hover on the button before clicking (default 0.08)")
+    ap.add_argument("--hold", type=float, default=0.06,
+                    help="seconds to hold the mouse button down (default 0.06)")
     ap.add_argument("--cooldown", type=float, default=0.25,
                     help="seconds to wait after a click (default 0.25)")
     ap.add_argument("--monitor", type=int, default=1,
@@ -122,7 +173,8 @@ def main():
         print("[paused]  press F6 to start")
 
     clicks = 0
-    with mss.mss() as sct:
+    make_sct = getattr(mss, "MSS", None) or mss.mss  # newer mss renamed mss.mss -> mss.MSS
+    with make_sct() as sct:
         mon = sct.monitors[args.monitor]
         while not quitting.is_set():
             if not running.is_set():
@@ -139,7 +191,7 @@ def main():
                     locked_scales = [round(s + d, 2) for d in (-0.05, 0, 0.05)]
                     print(f"  found button at size {s:.2f}x, locking to that size")
                 try:
-                    click_at(mon["left"] + x, mon["top"] + y)
+                    click_at(mon["left"] + x, mon["top"] + y, args.hover, args.hold)
                 except pyautogui.FailSafeException:
                     print("Emergency stop (mouse in corner). Bye.")
                     return
