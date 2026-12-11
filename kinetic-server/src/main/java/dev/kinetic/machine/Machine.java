@@ -288,6 +288,10 @@ public abstract class Machine {
         return type.item().stack();
     }
 
+    /** Called as the server stops, before machines are saved (a moving build is put back down). */
+    public void beforeShutdown() {
+    }
+
     /** Called when the machine is removed from the world (drop contents here). */
     public void onRemoved() {
     }

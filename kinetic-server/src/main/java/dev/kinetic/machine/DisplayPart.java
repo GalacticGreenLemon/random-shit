@@ -18,7 +18,7 @@ public final class DisplayPart {
     private String model;
     private final Quaternionf orient;
     private final boolean spins;
-    private float scale = 1f;
+    private final Vector3f scale = new Vector3f(1f);
     private float spinRatio = 1f;
     private final Vector3f translation = new Vector3f();
     private ItemDisplay entity;
@@ -65,8 +65,22 @@ public final class DisplayPart {
     }
 
     public DisplayPart scale(float scale) {
-        this.scale = scale;
+        this.scale.set(scale);
         return this;
+    }
+
+    /** Scales the model along its own axes (stretching a pole or a rope along its length). */
+    public DisplayPart scale(float x, float y, float z) {
+        this.scale.set(x, y, z);
+        return this;
+    }
+
+    /** Moves and rescales the part together, animated over {@code ticks} (a pole growing as its head moves). */
+    public void reshape(Vector3f translation, Vector3f scale, int ticks) {
+        this.translation.set(translation);
+        this.scale.set(scale);
+        if (entity == null) return;
+        push(transformation(lastAngle, null), ticks);
     }
 
     public DisplayPart spinRatio(float ratio) {

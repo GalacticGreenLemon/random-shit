@@ -99,6 +99,25 @@ public final class MachineManager {
 
     // ----------------------------------------------------- held items (press)
 
+    /** Something moving on its own outside any machine (a gantry carriage on its way). */
+    public interface Mover {
+        /** One tick; returns false once it's done (and has put itself back). */
+        boolean tick(long tick);
+
+        /** Stops now and puts everything back. */
+        void land();
+    }
+
+    private final List<Mover> movers = new ArrayList<>();
+
+    public void addMover(Mover m) {
+        movers.add(m);
+    }
+
+    public int moverCount() {
+        return movers.size();
+    }
+
     public void hold(Entity e) {
         held.add(e.getUniqueId());
     }
@@ -398,6 +417,23 @@ public final class MachineManager {
                 }
             }
         }
+        if (!movers.isEmpty()) {
+            for (Mover mv : new ArrayList<>(movers)) {
+                boolean going;
+                try {
+                    going = mv.tick(tick);
+                } catch (RuntimeException e) {
+                    plugin.getLogger().log(Level.WARNING, "Error moving a build; putting it down", e);
+                    try {
+                        mv.land();
+                    } catch (RuntimeException ignored) {
+                        // already reported
+                    }
+                    going = false;
+                }
+                if (!going) movers.remove(mv);
+            }
+        }
         if (tick % 20 == 0) {
             problemParticles();
             flushChunks();
@@ -533,6 +569,22 @@ public final class MachineManager {
     }
 
     public void shutdown() {
+        // Moving builds go back into the world first, so they're saved as blocks.
+        for (Machine m : new ArrayList<>(machines.values())) {
+            try {
+                m.beforeShutdown();
+            } catch (RuntimeException e) {
+                plugin.getLogger().log(Level.WARNING, "Error stopping " + m.type.id() + " at " + m.pos, e);
+            }
+        }
+        for (Mover mv : new ArrayList<>(movers)) {
+            try {
+                mv.land();
+            } catch (RuntimeException e) {
+                plugin.getLogger().log(Level.WARNING, "Error putting a moving build down", e);
+            }
+        }
+        movers.clear();
         Set<Pos.ChunkPos> chunks = new HashSet<>(byChunk.keySet());
         for (Pos.ChunkPos cp : chunks) {
             World w = Bukkit.getWorld(cp.world());

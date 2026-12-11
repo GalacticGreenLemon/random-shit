@@ -612,6 +612,87 @@ def harvester_model():
     return model({"casing": CASING, "blade": IRON, "edge": SMOOTH_STONE, "bar": ANDESITE, "particle": IRON}, out)
 
 
+# Linear movers. Like the bearings, modelled facing up: the head plate is the
+# top 4 px of the block and slides out along the facing; the pole (or rope)
+# is one block long and is stretched by the plugin to fill the gap.
+
+def piston_base():
+    return [
+        el((0, 0, 0), (16, 12, 16), {"*": "casing", "up": "inner"}),
+        el((-0.01, 1, -0.01), (16.01, 3, 16.01), "trim", faces=("north", "south", "east", "west")),
+        # Where shafts go in: any side.
+        el((6, 5, -0.02), (10, 9, 16.02), "axle", faces=("north", "south")),
+        el((-0.02, 5, 6), (16.02, 9, 10), "axle", faces=("east", "west")),
+    ]
+
+
+def piston_head():
+    return [
+        el((0, 12, 0), (16, 16, 16), {"*": "head_side", "up": "head", "down": "head_back"}),
+    ]
+
+
+def piston_pole():
+    return [el((6, 0, 6), (10, 16, 10), {"*": "pole", "up": "pole_end", "down": "pole_end"})]
+
+
+PISTON_TEX = {"casing": CASING, "inner": f"{NS}:block/piston_inner", "trim": ANDESITE, "axle": AXLE,
+              "head_side": IRON, "head": SPRUCE, "head_back": ANDESITE,
+              "pole": SPRUCE_LOG, "pole_end": SPRUCE_LOG_TOP, "particle": ANDESITE}
+
+
+def extension_pole_model():
+    return model({"pole": SPRUCE_LOG, "end": SPRUCE_LOG_TOP, "band": IRON, "particle": SPRUCE_LOG}, [
+        el((5, 0, 5), (11, 16, 11), {"*": "pole", "up": "end", "down": "end"}),
+        el((4.5, 1, 4.5), (11.5, 3, 11.5), "band"),
+        el((4.5, 13, 4.5), (11.5, 15, 11.5), "band"),
+    ])
+
+
+def pulley_base():
+    # Upright, drum along X; the magnet hangs in the bottom 4 px.
+    return [
+        el((0, 4, 0), (16, 16, 16), {"*": "casing", "down": "slot"}),
+        el((-0.01, 7, 5), (16.01, 13, 11), "axle", faces=("east", "west")),
+        el((2.5, 6, -0.02), (13.5, 14, 16.02), "coil", faces=("north", "south")),
+    ]
+
+
+def pulley_magnet():
+    # Facing up (the plugin turns it to face down): its top is the face the build hangs from.
+    return [
+        el((1, 12, 1), (15, 16, 15), {"*": "magnet_side", "up": "magnet", "down": "magnet_back"}),
+        el((6.5, 11, 6.5), (9.5, 12, 9.5), "magnet_side"),
+    ]
+
+
+def pulley_rope():
+    return [el((7, 0, 7), (9, 16, 9), "rope")]
+
+
+PULLEY_TEX = {"casing": CASING, "slot": f"{NS}:block/pulley_slot", "axle": AXLE, "coil": f"{NS}:block/rope_coil",
+              "magnet_side": IRON, "magnet": SMOOTH_STONE, "magnet_back": ANDESITE,
+              "rope": f"{NS}:block/rope", "particle": SPRUCE}
+
+
+def gantry_shaft_model():
+    # Along Y: a square bar with a rack cut into every side.
+    return model({"rack": f"{NS}:block/gantry_rack", "end": ANDESITE, "particle": ANDESITE}, [
+        el((4, 0, 4), (12, 16, 12), {"*": "rack", "up": "end", "down": "end"}),
+    ])
+
+
+def gantry_carriage_model():
+    # Facing up, away from the shaft below it: a pinion bites into the rack.
+    return model({"casing": CASING, "top": SPRUCE, "trim": ANDESITE, "pinion": SPRUCE_LOG_TOP,
+                  "pinion_side": SPRUCE_LOG, "particle": CASING}, [
+        el((1, 3, 1), (15, 12, 15), "casing"),
+        el((0, 12, 0), (16, 16, 16), {"*": "trim", "up": "top"}),
+        # Reaches 4 pixels into the shaft's block so it meets the bar
+        el((4, -4, 4), (12, 3, 12), {"*": "pinion_side", "down": "pinion", "up": "pinion"}),
+    ])
+
+
 MIXER_TEX = {"casing": CASING, "top": SPRUCE_LOG_TOP, "trim": COPPER, "whisk": IRON, "collar": ANDESITE,
              "rod": AXLE, "particle": CASING}
 
@@ -931,6 +1012,97 @@ def funnel_mouth_texture():
     return img
 
 
+def piston_inner_texture():
+    """The top of a piston's body (seen when the head is out): andesite with a socket."""
+    rng = random.Random(31)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            c = jitter(rng, (136, 138, 136), 7)
+            if 5 <= x <= 10 and 5 <= y <= 10:
+                c = jitter(rng, (58, 52, 46), 4)
+            if x in (0, 15) or y in (0, 15):
+                c = jitter(rng, (104, 106, 104), 5)
+            px[x, y] = c
+    return img
+
+
+def rope_texture():
+    """Rope seen from the side: brown strands running along it (it gets stretched along its length)."""
+    rng = random.Random(33)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    shades = [(150, 112, 70), (128, 94, 58), (170, 130, 84), (118, 86, 52)]
+    for y in range(16):
+        for x in range(16):
+            px[x, y] = jitter(rng, shades[x % 4], 5)
+    return img
+
+
+def rope_coil_texture():
+    """Rope wound on a drum: diagonal turns."""
+    rng = random.Random(35)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            band = (x + y // 2) % 4
+            c = (150, 112, 70) if band < 2 else (120, 88, 54)
+            if band == 3:
+                c = (96, 70, 42)
+            px[x, y] = jitter(rng, c, 5)
+    return img
+
+
+def pulley_slot_texture():
+    """The underside of a rope pulley: casing frame with a slot the rope runs through."""
+    img = casing_texture()
+    px = img.load()
+    for y in range(3, 13):
+        for x in range(6, 10):
+            px[x, y] = (40, 34, 28, 255)
+    return img
+
+
+def gantry_rack_texture():
+    """Steel bar with rack teeth across it."""
+    rng = random.Random(37)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            c = jitter(rng, (150, 152, 158), 5)
+            if y % 4 in (0, 1) and 3 <= x <= 12:
+                c = jitter(rng, (104, 106, 112), 4) if y % 4 == 0 else jitter(rng, (176, 178, 184), 4)
+            if x in (0, 15):
+                c = jitter(rng, (118, 120, 126), 4)
+            px[x, y] = c
+    return img
+
+
+def glue_texture():
+    """A squeeze tube of glue: green body, white cap, a drip at the nozzle."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    body, light, dark = (108, 186, 84), (156, 226, 118), (62, 120, 52)
+    # Tube body on a diagonal, from bottom-left to top-right.
+    for i in range(3, 11):
+        for w in range(-2, 3):
+            x, y = i + w, 14 - i + w
+            if 0 <= x < 16 and 0 <= y < 16:
+                px[x, y] = (light if w == -2 else dark if w == 2 else body) + (255,)
+    # Crimped end.
+    for w in range(-2, 3):
+        px[2 + w, 13 + w] = (190, 190, 196, 255)
+    # Cap and nozzle.
+    for (x, y) in ((11, 3), (12, 3), (11, 2), (12, 2), (13, 2), (12, 1)):
+        px[x, y] = (236, 236, 240, 255)
+    px[13, 1] = (200, 200, 206, 255)
+    px[14, 0] = (156, 226, 118, 255)
+    return img
+
+
 def wrench_texture():
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     px = img.load()
@@ -1038,6 +1210,11 @@ def main():
     save(funnel_mouth_texture(), "block/funnel_mouth.png")
     save(crushing_rim_texture(), "block/crushing_rim.png")
     save(cart_assembler_top_texture(), "block/cart_assembler_top.png")
+    save(piston_inner_texture(), "block/piston_inner.png")
+    save(rope_texture(), "block/rope.png")
+    save(rope_coil_texture(), "block/rope_coil.png")
+    save(pulley_slot_texture(), "block/pulley_slot.png")
+    save(gantry_rack_texture(), "block/gantry_rack.png")
 
     # Half-height machines stand on a petrified oak slab, a block that never
     # generates; draw its bottom half as nothing so only our model shows.
@@ -1064,6 +1241,14 @@ def main():
     block_model("basin", basin_model())
     block_model("harvester", harvester_model())
     block_model("sail", model(SAIL_TEX, sail_elements(upright=True)), dyed=True)
+    block_model("piston_pole", extension_pole_model())
+    block_model("gantry_shaft", gantry_shaft_model())
+    block_model("gantry_carriage", gantry_carriage_model())
+    for part, els in (("base", pulley_base()), ("head", pulley_magnet()), ("pole", pulley_rope())):
+        block_model(f"rope_pulley_{part}", model(PULLEY_TEX, els))
+    # The item icon: the pulley with its magnet hanging just below.
+    hanging = [el((1, 0, 1), (15, 4, 15), {"*": "magnet_side", "down": "magnet", "up": "magnet_back"})]
+    block_model("rope_pulley", model(PULLEY_TEX, pulley_base() + hanging))
     block_model("shaft_half_neg", shaft_half(0, 8))
     block_model("shaft_half_pos", shaft_half(8, 16))
     lamp, lamp_on = "minecraft:block/redstone_lamp", "minecraft:block/redstone_lamp_on"
@@ -1103,6 +1288,7 @@ def main():
         "saw": (SAW_TEX, {"body": saw_body(), "blade": saw_blade()}, False),
         "mixer": (MIXER_TEX, {"body": mixer_body(), "head": mixer_head()}, False),
         "deployer": (DEPLOYER_TEX, {"body": deployer_body(), "arm": deployer_arm()}, False),
+        "mechanical_piston": (PISTON_TEX, {"base": piston_base(), "head": piston_head(), "pole": piston_pole()}, False),
     }
     for name, (tex, parts, big) in multipart.items():
         combined = []
@@ -1115,6 +1301,7 @@ def main():
 
     # Flat items
     flat_item("wrench", wrench_texture())
+    flat_item("super_glue", glue_texture())
     flat_item("iron_sheet", sheet_texture((230, 230, 230), (190, 190, 192), (120, 120, 126)))
     flat_item("copper_sheet", sheet_texture((240, 160, 120), (200, 110, 76), (140, 70, 50)))
     flat_item("gold_sheet", sheet_texture((255, 246, 150), (240, 200, 60), (180, 120, 30)))

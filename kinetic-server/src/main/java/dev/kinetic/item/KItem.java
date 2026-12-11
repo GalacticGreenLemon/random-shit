@@ -52,6 +52,12 @@ public enum KItem {
     HARVESTER("Mechanical Harvester", Text.BRASS, "Picks ripe crops it moves past and replants", "them; cuts sugar cane, cactus and bamboo,", "melons and pumpkins. Works on a minecart", "contraption or a bearing's build.", "Drops go into chests riding along."),
     FUNNEL("Funnel", Text.BRASS, "Place it on a chest, depot or machine.", "Takes items out and puts them in front;", "right-click to make it put items in instead.", "Redstone pauses it. Needs no power."),
     CART_ASSEMBLER("Cart Assembler", Text.BRASS, "Put it under a rail. Powered by redstone,", "a minecart rolling over picks up the build", "standing on the rail above. Unpowered,", "a loaded minecart stops and unloads here."),
+    MECHANICAL_PISTON("Mechanical Piston", Text.BRASS, "Pushes the blocks built on its front out", "and pulls them back. Line Extension Poles", "up behind it: a block of reach each.", "Turn it one way to extend, the other to", "retract. Power it from any side.", "Uses 2 SU/RPM moving, plus 1 per 16 blocks."),
+    PISTON_POLE("Piston Extension Pole", Text.STEEL, "Line these up behind a Mechanical Piston:", "each gives it one more block of reach."),
+    ROPE_PULLEY("Rope Pulley", Text.BRASS, "Lowers the blocks hanging below it on a rope", "and winds them back up: lifts and elevators.", "Turn it one way to lower, the other to raise.", "Players standing on the build ride along.", "Uses 2 SU/RPM moving, plus 1 per 16 blocks."),
+    GANTRY_SHAFT("Gantry Shaft", Text.STEEL, "A shaft with a rack: a track for", "Gantry Carriages. While it turns, the", "carriages on it move along the line."),
+    GANTRY_CARRIAGE("Gantry Carriage", Text.BRASS, "Place it on the side of a Gantry Shaft", "and build on its front. While the shaft", "turns, it carries the build along until", "the shaft ends. Drills and saws on it work."),
+    SUPER_GLUE("Super Glue", Text.BRASS, "Right-click two corners to glue the blocks", "between them together. Pistons, pulleys and", "gantries move glued blocks as one.", "Sneak + right-click a glued block to unglue.", "Hold it to see the glue nearby."),
     WRENCH("Wrench", NamedTextColor.WHITE, "Right-click a machine to rotate it.", "Sneak + right-click to pick it up.", "Hold it to read speed and stress."),
     MACHINE_CASING("Machine Casing", NamedTextColor.WHITE, "A sturdy frame for building machines."),
     IRON_SHEET("Iron Sheet", NamedTextColor.WHITE, "Made in a Power Press."),
@@ -100,7 +106,7 @@ public enum KItem {
         List<Component> lines = new ArrayList<>();
         for (String line : lore) lines.add(Text.info(line));
         stack.setData(DataComponentTypes.LORE, ItemLore.lore(lines));
-        if (this == WRENCH) stack.setData(DataComponentTypes.MAX_STACK_SIZE, 1);
+        if (this == WRENCH || this == SUPER_GLUE) stack.setData(DataComponentTypes.MAX_STACK_SIZE, 1);
         stack.editPersistentDataContainer(pdc -> pdc.set(ID_KEY, PersistentDataType.STRING, id));
         return stack;
     }

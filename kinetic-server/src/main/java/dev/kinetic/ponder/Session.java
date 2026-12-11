@@ -497,6 +497,13 @@ public final class Session {
             if (part < ds.size()) ds.get(part).setItemStack(stack == null ? ItemStack.empty() : stack.asOne());
         }
 
+        /** Stretches a piston's pole or a pulley's rope so its head is {@code x} blocks out. */
+        void extend(double x, int ticks) {
+            if (!(model instanceof dev.kinetic.machine.impl.LinearDriver d) || parts.size() < 3) return;
+            d.shape(parts.get(1), parts.get(2), x);
+            for (int i = 1; i <= 2; i++) Session.push(ds.get(i), transformation(i, angle), ticks);
+        }
+
         void movePart(int part, Vector3f by, int ticks) {
             if (part >= parts.size()) return;
             extra.get(part).set(by);

@@ -61,11 +61,11 @@ public final class MachineListener implements Listener {
     private static final Set<MachineType> INLINE = EnumSet.of(MachineType.SHAFT, MachineType.COGWHEEL,
             MachineType.LARGE_COGWHEEL, MachineType.CLUTCH, MachineType.GEARSHIFT, MachineType.SPEEDOMETER,
             MachineType.STRESSOMETER, MachineType.WATER_WHEEL, MachineType.LARGE_WATER_WHEEL,
-            MachineType.CRUSHING_WHEEL);
+            MachineType.CRUSHING_WHEEL, MachineType.GANTRY_SHAFT);
     /** What the shaft helper places: things that sit on a shaft line. */
     private static final Set<MachineType> LINE_PIECES = EnumSet.of(MachineType.SHAFT, MachineType.COGWHEEL,
             MachineType.LARGE_COGWHEEL, MachineType.CLUTCH, MachineType.GEARSHIFT, MachineType.SPEEDOMETER,
-            MachineType.STRESSOMETER);
+            MachineType.STRESSOMETER, MachineType.GANTRY_SHAFT);
     /** Tick a player's main-hand click was handled, so the off-hand echo can be swallowed. */
     private final Map<UUID, Integer> handled = new HashMap<>();
 
@@ -77,6 +77,7 @@ public final class MachineListener implements Listener {
     public void onInteract(PlayerInteractEvent e) {
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getClickedBlock() == null) return;
         if (dev.kinetic.item.Guide.is(e.getItem())) return; // reading about it (GuideListener)
+        if (dev.kinetic.item.KItem.SUPER_GLUE.matches(e.getItem())) return; // gluing (GlueListener)
         Player p = e.getPlayer();
         Block clicked = e.getClickedBlock();
         Machine target = manager.at(clicked);
@@ -192,6 +193,20 @@ public final class MachineListener implements Listener {
         return null;
     }
 
+    /** The free block past the end of the line of piston poles through {@code from}, or null. */
+    private Block poleEnd(Block from, BlockFace dir, Axis axis) {
+        for (int i = 1; i <= 64; i++) {
+            Block b = from.getRelative(dir, i);
+            Machine m = manager.at(b);
+            if (m != null) {
+                if (m instanceof dev.kinetic.machine.impl.PistonPole && m.axis() == axis) continue;
+                return null;
+            }
+            return b.isReplaceable() && !MachineType.Shape.isMachineBlock(b.getType()) ? b : null;
+        }
+        return null;
+    }
+
     /** The free block past the end of the belt through {@code from}, or null. */
     private Block beltEnd(Block from, BlockFace dir, BlockFace facing) {
         for (int i = 1; i <= 64; i++) {
@@ -258,6 +273,17 @@ public final class MachineListener implements Listener {
             Block spot = lineEnd(clicked, alongAxis(a, at, p), a);
             if (spot == null) {
                 p.sendActionBar(Text.info("No room at the end of that shaft (sneak to place it here)"));
+                return;
+            }
+            target = spot;
+            orient = m -> m.setAxis(a);
+        } else if (type == MachineType.PISTON_POLE && on instanceof dev.kinetic.machine.impl.PistonPole pole
+                && Orient.axisOf(face) != pole.axis()) {
+            // Clicking the side of a pole adds one to the end of the line.
+            Axis a = pole.axis();
+            Block spot = poleEnd(clicked, alongAxis(a, at, p), a);
+            if (spot == null) {
+                p.sendActionBar(Text.info("No room at the end of those poles (sneak to place it here)"));
                 return;
             }
             target = spot;

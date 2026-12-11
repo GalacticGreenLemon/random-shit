@@ -8,6 +8,11 @@ import dev.kinetic.machine.impl.Conveyor;
 import dev.kinetic.machine.impl.CrushingWheel;
 import dev.kinetic.machine.impl.LargeWaterWheel;
 import dev.kinetic.machine.impl.Funnel;
+import dev.kinetic.machine.impl.GantryCarriage;
+import dev.kinetic.machine.impl.GantryShaft;
+import dev.kinetic.machine.impl.MechanicalPiston;
+import dev.kinetic.machine.impl.PistonPole;
+import dev.kinetic.machine.impl.RopePulley;
 import dev.kinetic.machine.impl.Gauge;
 import dev.kinetic.machine.impl.Gearshift;
 import dev.kinetic.machine.impl.Saw;
@@ -64,7 +69,12 @@ public enum MachineType {
     DEPLOYER(KItem.DEPLOYER, OrientKind.FACING, Material.ANDESITE, 16, Deployer::new),
     HARVESTER(KItem.HARVESTER, OrientKind.FACING, Material.IRON_BLOCK, 10, Harvester::new),
     FUNNEL(KItem.FUNNEL, OrientKind.FACING, Material.ANDESITE, 8, Funnel::new),
-    CART_ASSEMBLER(KItem.CART_ASSEMBLER, OrientKind.NONE, Material.IRON_BLOCK, 14, CartAssembler::new);
+    CART_ASSEMBLER(KItem.CART_ASSEMBLER, OrientKind.NONE, Material.IRON_BLOCK, 14, CartAssembler::new),
+    MECHANICAL_PISTON(KItem.MECHANICAL_PISTON, OrientKind.FACING, Material.ANDESITE, 16, MechanicalPiston::new),
+    PISTON_POLE(KItem.PISTON_POLE, OrientKind.AXIS, Material.IRON_BLOCK, 6, PistonPole::new),
+    ROPE_PULLEY(KItem.ROPE_PULLEY, OrientKind.AXIS_HORIZONTAL, Material.SPRUCE_PLANKS, 16, RopePulley::new),
+    GANTRY_SHAFT(KItem.GANTRY_SHAFT, OrientKind.AXIS, Material.ANDESITE, 10, GantryShaft::new),
+    GANTRY_CARRIAGE(KItem.GANTRY_CARRIAGE, OrientKind.FACING, Material.ANDESITE, 12, GantryCarriage::new);
 
     /** The invisible block that gives a machine its collision. */
     public enum Shape {

@@ -60,6 +60,8 @@ public final class KineticPlugin extends JavaPlugin implements Listener {
         pm.registerEvents(new dev.kinetic.ponder.PonderMenu(), this);
         pm.registerEvents(pack, this);
         pm.registerEvents(carts, this);
+        dev.kinetic.listener.GlueListener glue = new dev.kinetic.listener.GlueListener();
+        pm.registerEvents(glue, this);
         pm.registerEvents(this, this);
 
         registerCommand("kinetic", "Kinetic machines", List.of("kin"), new KineticCommand(this));
@@ -73,6 +75,7 @@ public final class KineticPlugin extends JavaPlugin implements Listener {
             ponder.tick();
         }, 1, 1);
         getServer().getScheduler().runTaskTimer(this, hud::tick, 5, 4);
+        getServer().getScheduler().runTaskTimer(this, glue::tick, 7, 6);
 
         // Covers /reload or a late enable with players already online.
         for (Player p : getServer().getOnlinePlayers()) p.discoverRecipes(Recipes.keys());
@@ -84,6 +87,7 @@ public final class KineticPlugin extends JavaPlugin implements Listener {
         if (ponder != null) ponder.shutdown();
         if (carts != null) carts.shutdown();
         if (machines != null) machines.shutdown();
+        dev.kinetic.contraption.Glue.clear();
         if (pack != null) pack.stop();
         Recipes.unregister();
     }
@@ -125,6 +129,13 @@ public final class KineticPlugin extends JavaPlugin implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
         e.getPlayer().discoverRecipes(Recipes.keys());
+        // Left mid-ride (or the server stopped): give them their gravity back.
+        dev.kinetic.contraption.LinearMove.letGo(e.getPlayer());
+    }
+
+    @EventHandler
+    public void onQuit(org.bukkit.event.player.PlayerQuitEvent e) {
+        dev.kinetic.contraption.LinearMove.letGo(e.getPlayer());
     }
 
     @EventHandler

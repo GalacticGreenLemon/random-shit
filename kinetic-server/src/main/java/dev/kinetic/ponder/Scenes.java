@@ -45,6 +45,9 @@ final class Scenes {
             case FUNNEL -> Scenes::funnel;
             case CART_ASSEMBLER -> Scenes::cart;
             case HARVESTER -> Scenes::harvester;
+            case MECHANICAL_PISTON, PISTON_POLE, SUPER_GLUE -> Scenes::piston;
+            case ROPE_PULLEY -> Scenes::pulley;
+            case GANTRY_SHAFT, GANTRY_CARRIAGE -> Scenes::gantry;
             default -> null;
         };
         return s != null ? s.get() : generic(item);
@@ -456,6 +459,69 @@ final class Scenes {
                 .slide("load", 3, 0, 0, 40).idle(40)
                 .say("Drills, saws, harvesters, bearings and chests ride along and keep working.", 4.5f, 3f, 1.5f, 70)
                 .say("An unpowered assembler further on stops the cart and puts the build back down.", 2.5f, 1.2f, 1.5f, 70)
+                .idle(20);
+    }
+
+    private static Scene piston() {
+        return new Scene("Mechanical Piston", 7, 3).floor()
+                .place("pole0", PISTON_POLE, 0, 0, 1, EAST).place("pole1", PISTON_POLE, 1, 0, 1, EAST)
+                .place("piston", MECHANICAL_PISTON, 2, 0, 1, EAST)
+                .place("crank", HAND_CRANK, 2, 0, 0, NORTH)
+                .say("A Mechanical Piston pushes what's on its front out and pulls it back.", 2.5f, 1f, 1.5f, 60)
+                .glow(true, "pole0", "pole1")
+                .say("Extension Poles lined up behind it give it reach: a block each.", 1f, 0.8f, 1.5f, 60)
+                .glow(false, "pole0", "pole1")
+                .block("a", Material.SLIME_BLOCK, 3, 0, 1).block("b", Material.OAK_PLANKS, 3, 1, 1)
+                .block("c", Material.OAK_PLANKS, 4, 0, 1)
+                .group("push", v(0, 0, 0), v(0, 1, 0), "a", "b", "c")
+                .spin(32, "crank", "piston").slide("push", 2, 0, 0, 32).extend("piston", 2, 32).idle(34)
+                .spin(0, "crank", "piston")
+                .say("It moves the block on its front and what's stuck to it.", 5f, 2f, 1.5f, 50)
+                .say("Slime and honey stick to the blocks around them; Super Glue sticks anything.", 5f, 2f, 1.5f, 70)
+                .spin(-32, "crank", "piston").slide("push", -2, 0, 0, 32).extend("piston", 0, 32).idle(34)
+                .spin(0, "crank", "piston")
+                .say("Turn it the other way to pull it all back. Players on top ride along.", 3.5f, 2f, 1.5f, 60)
+                .idle(20);
+    }
+
+    private static Scene pulley() {
+        return new Scene("Rope Pulley", 5, 3).scale(0.75f).floor()
+                .place("pulley", ROPE_PULLEY, 2, 4, 1, EAST)
+                .place("crank", HAND_CRANK, 1, 4, 1, WEST)
+                .block("a", Material.SLIME_BLOCK, 2, 3, 1)
+                .block("b", Material.OAK_PLANKS, 1, 3, 1).block("c", Material.OAK_PLANKS, 3, 3, 1)
+                .block("d", Material.LANTERN, 3, 4, 1)
+                .say("A Rope Pulley lowers what hangs below it on a rope.", 2.5f, 5.2f, 1.5f, 50)
+                .group("lift", v(0, 0, 0), v(0, 1, 0), "a", "b", "c", "d")
+                .spin(32, "crank", "pulley").slide("lift", 0, -3, 0, 48).extend("pulley", 3, 48).idle(50)
+                .spin(0, "crank", "pulley")
+                .say("Players standing on the build ride along: make a lift.", 2.5f, 1.8f, 1.5f, 60)
+                .spin(-32, "crank", "pulley").slide("lift", 0, 3, 0, 48).extend("pulley", 0, 48).idle(50)
+                .spin(0, "crank", "pulley")
+                .say("Turn it the other way to wind it back up.", 2.5f, 5.2f, 1.5f, 50)
+                .say("Slime, honey or Super Glue holds the platform together. It stops at the first thing in the way.", 2.5f, 5.2f, 1.5f, 80)
+                .idle(20);
+    }
+
+    private static Scene gantry() {
+        Scene s = new Scene("Gantry Carriage", 6, 3).floor()
+                .place("crank", HAND_CRANK, 0, 3, 1, WEST);
+        for (int x = 1; x <= 5; x++) s.place("g" + x, GANTRY_SHAFT, x, 3, 1, EAST);
+        return s.say("Gantry Shafts make a track.", 3f, 4f, 1.5f, 40)
+                .place("carriage", GANTRY_CARRIAGE, 1, 2, 1, DOWN)
+                .block("a", Material.SLIME_BLOCK, 1, 1, 1)
+                .place("drill", DRILL, 2, 1, 1, EAST)
+                .block("rock", Material.STONE, 4, 1, 1)
+                .say("Put a Gantry Carriage on one and build on its front.", 1.5f, 0.6f, 1.5f, 50)
+                .group("rig", v(0, 0, 0), v(0, 1, 0), "carriage", "a", "drill")
+                .spin(32, "crank", "g1", "g2", "g3", "g4", "g5", "drill")
+                .say("While the shaft turns, the carriage carries the build along.", 3f, 4f, 1.5f, 10)
+                .slide("rig", 1, 0, 0, 16).idle(30)
+                .breaks("rock").item("c1", Material.COBBLESTONE, 4.5f, 0f, 1.5f)
+                .slide("rig", 2, 0, 0, 32).idle(34)
+                .spin(0, "crank", "g1", "g2", "g3", "g4", "g5", "drill")
+                .say("Drills and saws on it work as it goes. It stops at the end of the track.", 3f, 4f, 1.5f, 70)
+                .say("Turn the shaft the other way to bring it back.", 3f, 4f, 1.5f, 50)
                 .idle(20);
     }
 

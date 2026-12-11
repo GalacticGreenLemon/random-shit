@@ -192,6 +192,43 @@ their builds (a windmill starts turning again on the spot). Drills and saws only
 blocks the player who placed the Cart Assembler could break, and only while that player is
 online (assemblers placed by `/kinetic place` have no owner, and their carts always drill).
 
+## Pistons, pulleys and gantries
+
+These move a build in a straight line: doors, drawbridges, lifts, and drill rigs that run
+along a track.
+
+- **Mechanical Piston**: line **Extension Poles** up behind it (each is a block of reach, up
+  to 32) and build on its front. Turn it one way and it pushes the build out, stretching its
+  pole; turn it the other way and it pulls it back. Power it from any side but the front and
+  back.
+- **Rope Pulley**: hang a build below it. Turn it one way to lower the build on a rope (up to
+  192 blocks), the other way to wind it back up. Power it at either end of its axle.
+- **Gantry**: lay a line of **Gantry Shafts** as a track and place a **Gantry Carriage** on
+  the side of one. Build on the carriage's front. While the track turns, the carriage carries
+  the build along it (which way depends on the spin) and puts it down at the end of the
+  track or when the track stops. Drills and saws on it work as it goes.
+
+What comes along works like Create's rules, not the bearing's "everything connected":
+
+- the block on the machine's front, and whatever is stuck to it;
+- **slime and honey blocks** stick to every block around them, except further out in front
+  (so a lift's slime doesn't pick up the floor when it lands);
+- torches, lanterns, rails, carpets, signs and the like come with the block they're on;
+- **Super Glue** sticks anything else together: right-click one corner, then the opposite
+  one, and every block in that box is glued (up to 24 blocks a side). Sneak + right-click a
+  glued block to unglue it. While you hold the glue you see outlines of the glue nearby, and
+  glue moves with the build;
+- a piston also shoves whatever is in a straight line ahead of it.
+
+A build moves faster the faster the shaft turns (32 RPM is about a block and a quarter a
+second, up to about ten at 256 RPM) and stops at the first block in the way. Players and
+mobs standing on a moving build ride along. Builds only move while the player who placed
+the machine is online, and only take blocks (and let drills break blocks) that player could
+break. Machines placed by `/kinetic place` have no owner and always move.
+Pistons and pulleys remember how far out they are through restarts, and anything moving
+when the server stops is put down first. While a build is moving its blocks have no
+collision, so riders are held up by the plugin rather than standing on real blocks.
+
 ## Items
 
 | Item | What it does |
@@ -224,6 +261,12 @@ online (assemblers placed by `/kinetic place` have no owner, and their carts alw
 | Deployer | An arm that uses the item it holds the way a player's hand would, on the block in front of it (or, if that space is empty, on the block beyond it, so it can work on the ground from two blocks up). Right-click it with an item to load it (a different item swaps); an empty hand takes the item back. Funnels and belts can refill it. **Use mode** places blocks, plants seeds and saplings, bone-meals crops, tills dirt with a hoe, makes paths with a shovel, strips logs with an axe, fills and empties buckets, lights things with flint and steel, shears sheep, milks cows and goats, and feeds animals. Facing a **depot**, it strips logs with an axe or waxes copper with honeycomb, one item per reach. **Punch mode** (sneak + right-click with an empty hand; the band turns red) mines what's in front at the speed of a player with the same tool, and hits mobs with it (never players). Tools wear out and Unbreaking counts. Filled buckets and milk wait inside for a funnel or a hand. 4 SU/RPM. |
 | Funnel | Needs no power. Place it against a chest, furnace, depot, basin or machine: it takes items out and puts them in front of it (into a chest or machine, onto a belt, or onto the ground). Right-click with an empty hand to flip it: it then pulls items lying in front of it into what's behind. Redstone pauses it. |
 | Cart Assembler | Needs no rotation. Goes under a rail. Powered by redstone, it loads the build above the rail onto the next minecart; unpowered, it stops a loaded cart and unloads it. See [Minecart contraptions](#minecart-contraptions). |
+| Mechanical Piston | Pushes the build on its front out and pulls it back, a block of reach per Extension Pole behind it. 2 SU/RPM while moving, plus 1 per 16 blocks. See [Pistons, pulleys and gantries](#pistons-pulleys-and-gantries). |
+| Piston Extension Pole | Lined up behind a Mechanical Piston, each one is a block of reach (up to 32). |
+| Rope Pulley | Lowers the build hanging below it on a rope and winds it back up (up to 192 blocks). Riders come along: a lift. |
+| Gantry Shaft | A shaft with a rack: the track for a Gantry Carriage. Passes rotation on like a shaft. |
+| Gantry Carriage | Goes on the side of a gantry shaft and carries the build on its front along the track while the shaft turns. |
+| Super Glue | Glues every block in a box together so pistons, pulleys and gantries move them as one. Sneak + right-click to unglue. |
 | Wrench | Right-click: rotate a machine. Sneak + right-click: pick it up. |
 | Machine Casing, Iron/Copper/Gold Sheet | Crafting materials. |
 
@@ -257,6 +300,12 @@ All recipes are in the recipe book (players learn them on join).
 | Mechanical Harvester | three iron sheets on top; iron sheet / machine casing / iron sheet below |
 | 2× Funnel | iron sheet above dried kelp |
 | Cart Assembler | rail / machine casing / redstone, stacked vertically |
+| Mechanical Piston | piston / machine casing / shaft, stacked vertically |
+| 4× Piston Extension Pole | iron ingot / planks / iron ingot, stacked vertically |
+| Rope Pulley | machine casing / wool / iron sheet, stacked vertically |
+| 4× Gantry Shaft | iron sheet / shaft / iron sheet, stacked vertically |
+| Gantry Carriage | wooden slab / machine casing / cogwheel, stacked vertically |
+| Super Glue | 2 slime balls + iron sheet (shapeless) |
 | 4× Conveyor Belt | 3 dried kelp on top, shaft / casing / shaft below |
 | Depot | machine casing + smooth stone slab (shapeless) |
 | Basin | andesite in a U shape (`A _ A` / `A X A`) with an iron sheet in the bottom middle |
@@ -364,7 +413,7 @@ With a vanilla 26.4 client joining that server:
   wheat it sweeps
 - belt arrows pointing the way things move, and close-ups of cogwheels, the large cogwheel,
   crushing wheels and the saw with no flickering faces
-- ponder scenes for every machine (21 written scenes plus a generic one for the rest), with captions
+- ponder scenes for every machine (24 written scenes plus a generic one for the rest), with captions
   beside the stage, highlights, the progress bar, and the chat buttons (next step, replay,
   close) clicked from the client
 - right-clicking a machine with the guide playing its scene, right-clicking the air opening
@@ -374,9 +423,22 @@ With a vanilla 26.4 client joining that server:
   all came back on close
 - crafting in survival from the client: a gearbox from casing and cogwheel, and a guide
   from book and cogwheel (one page, then the full 67 pages after the first right-click)
+- a mechanical piston with three poles pushing a build out three blocks, its pole stretching,
+  and pulling it back; blocks not stuck to the front left behind
+- a rope pulley lowering a slime platform nine blocks and winding it back up with a player
+  riding it both ways, and the floor under the slime left alone when it landed
+- a gantry carriage with a slime block, planks and a drill riding the length of its track,
+  drilling through stone and cobblestone in its way, and landing at the end
+- Super Glue from the client: gluing a 2×2 plank platform with two clicks, the pulley taking
+  all four planks down and back up, then sneak-clicking to unglue and only the plank under
+  the pulley moving
+- the piston, pulley and gantry ponder scenes
 
 ## Changelog
 
+- **0.14.0**: **Mechanical Piston** (with **Extension Poles**), **Rope Pulley** and
+  **Gantry Shaft / Carriage** move builds in straight lines, with riders. **Super Glue**
+  sticks blocks together for them. Guide entries and ponder scenes for all of them.
 - **0.13.1**: fixed the still parts of machines bobbing up and down in ponder scenes (the
   hand crank's base, the drill, clutch, gearshift, gauges, bearings and others: only the
   turning parts should move). Machines in the world and on bearings and carts now use the
@@ -435,4 +497,6 @@ With a vanilla 26.4 client joining that server:
 
 ## Ideas for next
 
-Belts that span multiple blocks, item vault, steam engine, ploughs and deployers on carts.
+Mechanical arm, belts that span multiple blocks, item vault, steam engine, ploughs and
+deployers on carts, chassis blocks for pistons, and ponder captions that stay readable from
+any angle.

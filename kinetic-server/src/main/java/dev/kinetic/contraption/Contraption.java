@@ -85,6 +85,8 @@ public final class Contraption {
     /** Machines riding along (only on minecarts). */
     private final List<CarriedMachine> machines;
     private final List<Display> displays = new ArrayList<>();
+    /** Super glue riding along, as offsets from the anchor: put back where the build lands. */
+    private final List<Glue.Box> glue = new ArrayList<>();
     /** The point offsets turn around, in block units from the anchor block's corner. */
     private final Vector3f pivot = new Vector3f(0.5f);
     /** Added after turning: where the displays sit relative to the pivot. */
@@ -182,10 +184,62 @@ public final class Contraption {
      */
     public static Result assemble(MachineManager manager, Block bearing, BlockFace facing, int maxBlocks, Player player,
                                   Set<MachineType> machinesAllowed) {
-        Block start = bearing.getRelative(facing);
-        if (!movable(manager, start, machinesAllowed)) return Result.fail("Build something on the front of the bearing first");
-        World world = bearing.getWorld();
+        return assemble(manager, bearing, facing, maxBlocks, player, machinesAllowed, Rule.WHOLE);
+    }
+
+    /**
+     * What a build takes along. A bearing or a cart takes everything touching
+     * the block in front ({@link #WHOLE}); the linear movers take only what's
+     * stuck to it, Create-style: blocks glued together with Super Glue, the
+     * neighbours of slime and honey blocks, and torches, carpets, ladders and
+     * the like sitting on it. A piston also pushes the blocks lined up in
+     * front ({@link #PUSH}); a gantry carriage takes the block on its front.
+     */
+    public enum Rule {
+        WHOLE, PUSH, STUCK
+    }
+
+    /** Like {@link #assemble(MachineManager, Block, BlockFace, int, Player, Set)}, choosing what it takes. */
+    public static Result assemble(MachineManager manager, Block bearing, BlockFace facing, int maxBlocks, Player player,
+                                  Set<MachineType> machinesAllowed, Rule rule) {
         List<Block> found = new ArrayList<>();
+        String error = collect(manager, bearing, facing, maxBlocks, machinesAllowed, rule, found);
+        if (error != null) return Result.fail(error);
+        Result r = lift(manager, bearing, facing, player, found);
+        if (r.contraption() != null && rule != Rule.WHOLE) {
+            // The glue holding it together goes with it.
+            for (Glue.Box g : Glue.of(bearing.getWorld()).take(found)) {
+                r.contraption().glue.add(g.shifted(-bearing.getX(), -bearing.getY(), -bearing.getZ()));
+            }
+        }
+        return r;
+    }
+
+    /**
+     * The offsets (from {@code bearing}) of every block that assembling would
+     * take, without taking them: an empty list if there's nothing in front,
+     * null if it couldn't be assembled (too big, unloaded).
+     */
+    public static List<Vector3i> footprint(MachineManager manager, Block bearing, BlockFace facing, int maxBlocks,
+                                           Set<MachineType> machinesAllowed, Rule rule) {
+        List<Block> found = new ArrayList<>();
+        String error = collect(manager, bearing, facing, maxBlocks, machinesAllowed, rule, found);
+        if (error != null) return found.isEmpty() && error.equals(NOTHING) ? List.of() : null;
+        List<Vector3i> out = new ArrayList<>(found.size());
+        for (Block b : found) out.add(new Vector3i(b.getX() - bearing.getX(), b.getY() - bearing.getY(), b.getZ() - bearing.getZ()));
+        return out;
+    }
+
+    /** What {@link #assemble} says when there's nothing on the front. */
+    public static final String NOTHING = "Build something on its front first";
+
+    /** Finds the blocks a build is made of; returns why it can't be assembled, or null. */
+    private static String collect(MachineManager manager, Block bearing, BlockFace facing, int maxBlocks,
+                                  Set<MachineType> machinesAllowed, Rule rule, List<Block> found) {
+        Block start = bearing.getRelative(facing);
+        if (!movable(manager, start, machinesAllowed)) return NOTHING;
+        World world = bearing.getWorld();
+        Glue glue = rule == Rule.WHOLE ? null : Glue.of(world);
         Set<Block> seen = new HashSet<>();
         Deque<Block> queue = new ArrayDeque<>();
         queue.add(start);
@@ -194,8 +248,11 @@ public final class Contraption {
             Block b = queue.poll();
             found.add(b);
             if (found.size() > maxBlocks) {
-                return Result.fail("Too big: more than " + maxBlocks + " blocks. Is it touching the ground or a wall?");
+                return rule == Rule.WHOLE
+                        ? "Too big: more than " + maxBlocks + " blocks. Is it touching the ground or a wall?"
+                        : "Too big: more than " + maxBlocks + " blocks stuck together";
             }
+            boolean sticky = glue != null && (b.getType() == Material.SLIME_BLOCK || b.getType() == Material.HONEY_BLOCK);
             for (BlockFace f : Orient.SIX) {
                 int nx = b.getX() + f.getModX(), ny = b.getY() + f.getModY(), nz = b.getZ() + f.getModZ();
                 int ahead = (nx - bearing.getX()) * facing.getModX() + (ny - bearing.getY()) * facing.getModY()
@@ -203,12 +260,46 @@ public final class Contraption {
                 if (ahead < 1) continue; // never reach behind the bearing
                 if (ny < world.getMinHeight() || ny >= world.getMaxHeight()) continue;
                 if (!world.isChunkLoaded(nx >> 4, nz >> 4)) {
-                    return Result.fail("It reaches into an unloaded area");
+                    return "It reaches into an unloaded area";
                 }
                 Block n = world.getBlockAt(nx, ny, nz);
-                if (seen.add(n) && movable(manager, n, machinesAllowed)) queue.add(n);
+                if (seen.contains(n)) continue;
+                // Slime and honey stick to their neighbours, but not to what's beyond
+                // the build's front: a pulley's platform resting on the floor mustn't
+                // lift the floor with it.
+                if (glue != null && !(sticky && f != facing) && !glue.joins(b, n) && !attached(b, f, n)
+                        && !(rule == Rule.PUSH && f == facing) && !carriageFront(manager, b, f)) {
+                    continue; // not stuck to this one (another block may still bring it)
+                }
+                if (movable(manager, n, machinesAllowed)) {
+                    seen.add(n);
+                    queue.add(n);
+                }
             }
         }
+        return null;
+    }
+
+    /**
+     * Whether {@code n} (the {@code f} side of {@code b}) hangs on {@code b}:
+     * a torch, carpet, rail or flower standing on it, or a wall torch, ladder
+     * or button on its side.
+     */
+    private static boolean attached(Block b, BlockFace f, Block n) {
+        Material m = n.getType();
+        if (m.isAir() || n.isLiquid() || m.isSolid()) return false;
+        if (f == BlockFace.UP) return true;
+        if (f == BlockFace.DOWN) return n.getBlockData() instanceof org.bukkit.block.data.type.Lantern l && l.isHanging();
+        return n.getBlockData() instanceof org.bukkit.block.data.Directional d && d.getFacing() == f;
+    }
+
+    /** A gantry carriage carries the block on its front. */
+    private static boolean carriageFront(MachineManager manager, Block b, BlockFace f) {
+        return manager.at(b) instanceof dev.kinetic.machine.impl.GantryCarriage c && c.facing() == f;
+    }
+
+    /** Takes the blocks found out of the world, after asking protection plugins. */
+    private static Result lift(MachineManager manager, Block bearing, BlockFace facing, Player player, List<Block> found) {
         if (player != null) {
             for (Block b : found) {
                 if (manager.checkBreak(b, player).isCancelled()) {
@@ -295,6 +386,15 @@ public final class Contraption {
             }
         }
         for (CarriedMachine m : machines) placeBack(manager, m, bearing, quarters, owner);
+        if (!glue.isEmpty()) {
+            Glue store = Glue.of(world);
+            for (Glue.Box g : glue) {
+                Vector3i a = BlockRotation.rotate(new Vector3i(g.x1(), g.y1(), g.z1()), axis, quarters);
+                Vector3i b = BlockRotation.rotate(new Vector3i(g.x2(), g.y2(), g.z2()), axis, quarters);
+                store.add(Glue.Box.of(a.x, a.y, a.z, b.x, b.y, b.z).shifted(bearing.getX(), bearing.getY(), bearing.getZ()));
+            }
+            glue.clear();
+        }
     }
 
     /** Puts a carried machine back (turned with the rest), with a bearing's build still turning on it. */
@@ -528,6 +628,56 @@ public final class Contraption {
         e.setTransformation(t);
     }
 
+    /**
+     * Slides the blocks (not the carried machines: the mover sends those) in a
+     * straight line: drawn {@code shift} blocks from where they were
+     * assembled, animated over {@code ticks}.
+     */
+    void slideBlocks(Vector3f shift, int ticks) {
+        this.shift.set(shift);
+        Quaternionf none = new Quaternionf();
+        for (int i = 0; i < displays.size(); i++) {
+            Display d = displays.get(i);
+            if (d.isValid()) DisplayPart.animate(d, transformation(pieces.get(i), none, this.shift), ticks);
+        }
+    }
+
+    /** Where the carried machines are with the build moved (not turned) by {@code shift}. */
+    CarriedMachine.Frame frameAt(Vector3f shift) {
+        return new CarriedMachine.Frame(new Quaternionf(), new Vector3f(pivot), new Vector3f(shift));
+    }
+
+    /** Every block's offset from the anchor, carried machines included. */
+    public List<Vector3i> cells() {
+        List<Vector3i> out = new ArrayList<>(pieces.size() + machines.size());
+        for (Piece p : pieces) out.add(p.offset());
+        for (CarriedMachine m : machines) out.add(m.offset);
+        return out;
+    }
+
+    /**
+     * Whether every block could be put back {@code d} blocks from where it was
+     * assembled: each spot is loaded, inside the world and empty (air, water,
+     * grass and the like).
+     */
+    public boolean fits(Block anchor, Vector3i d) {
+        return fits(anchor.getWorld(), anchor.getX() + d.x, anchor.getY() + d.y, anchor.getZ() + d.z, cells());
+    }
+
+    /** Whether every one of {@code cells}, counted from (x, y, z), is a free spot. */
+    public static boolean fits(World world, int x, int y, int z, List<Vector3i> cells) {
+        for (Vector3i c : cells) if (!free(world, x + c.x, y + c.y, z + c.z)) return false;
+        return true;
+    }
+
+    /** Whether a block could be put at (x, y, z) without replacing anything solid. */
+    public static boolean free(World world, int x, int y, int z) {
+        if (y < world.getMinHeight() || y >= world.getMaxHeight()) return false;
+        if (!world.isChunkLoaded(x >> 4, z >> 4)) return false;
+        Block b = world.getBlockAt(x, y, z);
+        return (b.getType().isAir() || b.isReplaceable()) && !MachineType.Shape.isMachineBlock(b.getType());
+    }
+
     /** Turns every block (and carried machine) to {@code angle} degrees, animated over {@code ticks}. */
     public void rotate(double angle, int ticks) {
         moveTo(new Quaternionf().fromAxisAngleDeg(Orient.axisVector(axis), (float) angle), shift, ticks);
@@ -591,15 +741,22 @@ public final class Contraption {
             }
         }
         for (CarriedMachine m : machines) m.serialize(out);
+        for (Glue.Box g : glue) out.add(Glue.line(g));
         return out;
     }
 
     public static Contraption deserialize(Axis axis, List<String> lines) {
         List<Piece> pieces = new ArrayList<>(lines.size());
         List<CarriedMachine> machines = new ArrayList<>();
+        List<Glue.Box> glue = new ArrayList<>();
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i);
             if (line.startsWith(">")) continue; // a carried bearing's build, read with the bearing
+            Glue.Box g = Glue.fromLine(line);
+            if (g != null) {
+                glue.add(g);
+                continue;
+            }
             if (line.startsWith("+")) {
                 // The contents of the chest or barrel on the line before.
                 if (!pieces.isEmpty() && pieces.getLast().data() != null) {
@@ -646,6 +803,8 @@ public final class Contraption {
                 // A block that no longer exists in this version: skip it.
             }
         }
-        return new Contraption(axis, pieces, machines);
+        Contraption c = new Contraption(axis, pieces, machines);
+        c.glue.addAll(glue);
+        return c;
     }
 }

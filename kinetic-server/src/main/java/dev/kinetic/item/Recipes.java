@@ -117,6 +117,17 @@ public final class Recipes {
                 Map.of('K', mat(Material.DRIED_KELP), 'S', shaft, 'C', casing));
         shaped(plugin, KItem.CART_ASSEMBLER, 1, new String[]{"R", "C", "X"},
                 Map.of('R', mat(Material.RAIL), 'C', casing, 'X', mat(Material.REDSTONE)));
+        shaped(plugin, KItem.MECHANICAL_PISTON, 1, new String[]{"P", "C", "S"},
+                Map.of('P', mat(Material.PISTON), 'C', casing, 'S', shaft));
+        shaped(plugin, KItem.PISTON_POLE, 4, new String[]{"I", "P", "I"},
+                Map.of('I', mat(Material.IRON_INGOT), 'P', planks));
+        shaped(plugin, KItem.ROPE_PULLEY, 1, new String[]{"C", "W", "X"},
+                Map.of('C', casing, 'W', new RecipeChoice.MaterialChoice(Tag.WOOL), 'X', exact(KItem.IRON_SHEET)));
+        shaped(plugin, KItem.GANTRY_SHAFT, 4, new String[]{"X", "S", "X"},
+                Map.of('X', exact(KItem.IRON_SHEET), 'S', shaft));
+        shaped(plugin, KItem.GANTRY_CARRIAGE, 1, new String[]{"L", "C", "G"},
+                Map.of('L', new RecipeChoice.MaterialChoice(Tag.WOODEN_SLABS), 'C', casing, 'G', cog));
+        shapeless(plugin, KItem.SUPER_GLUE, 1, mat(Material.SLIME_BALL), mat(Material.SLIME_BALL), exact(KItem.IRON_SHEET));
         shaped(plugin, KItem.WRENCH, 1, new String[]{"N N", " I ", " S "},
                 Map.of('N', mat(Material.IRON_NUGGET), 'I', mat(Material.IRON_INGOT), 'S', mat(Material.STICK)));
 

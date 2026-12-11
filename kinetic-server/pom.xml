@@ -6,7 +6,7 @@
 
     <groupId>dev.kinetic</groupId>
     <artifactId>kinetic-server</artifactId>
-    <version>0.13.1</version>
+    <version>0.14.0</version>
     <packaging>jar</packaging>
     <name>KineticServer</name>
 

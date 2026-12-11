@@ -288,6 +288,14 @@ public final class Scene {
         });
     }
 
+    /** Runs a piston's or pulley's head out to {@code x} blocks, stretching its pole or rope (doesn't wait). */
+    Scene extend(String id, double x, int ticks) {
+        return step(s -> {
+            if (s.get(id) instanceof Session.MachineThing m) m.extend(x, ticks);
+            return 0;
+        });
+    }
+
     Scene puff(Particle particle, float x, float y, float z, int n) {
         return step(s -> {
             s.puff(v(x, y, z), particle, n);

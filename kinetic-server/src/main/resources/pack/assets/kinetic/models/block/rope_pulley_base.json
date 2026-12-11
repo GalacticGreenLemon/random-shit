@@ -1,0 +1,148 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "casing": "kinetic:block/casing",
+    "slot": "kinetic:block/pulley_slot",
+    "axle": "kinetic:block/axle",
+    "coil": "kinetic:block/rope_coil",
+    "magnet_side": "minecraft:block/iron_block",
+    "magnet": "minecraft:block/smooth_stone",
+    "magnet_back": "minecraft:block/polished_andesite",
+    "rope": "kinetic:block/rope",
+    "particle": "minecraft:block/spruce_planks"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        4,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            2.0,
+            16.0,
+            14.0
+          ],
+          "texture": "#casing"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            2.0,
+            16.0,
+            14.0
+          ],
+          "texture": "#casing"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            2.0,
+            16.0,
+            14.0
+          ],
+          "texture": "#casing"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            2.0,
+            16.0,
+            14.0
+          ],
+          "texture": "#casing"
+        },
+        "up": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#casing"
+        },
+        "down": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#slot"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.01,
+        7,
+        5
+      ],
+      "to": [
+        16.01,
+        13,
+        11
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            5.0,
+            5.0,
+            11.0,
+            11.0
+          ],
+          "texture": "#axle"
+        },
+        "west": {
+          "uv": [
+            5.0,
+            5.0,
+            11.0,
+            11.0
+          ],
+          "texture": "#axle"
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        6,
+        -0.02
+      ],
+      "to": [
+        13.5,
+        14,
+        16.02
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2.5,
+            4.0,
+            13.5,
+            12.0
+          ],
+          "texture": "#coil"
+        },
+        "south": {
+          "uv": [
+            2.5,
+            4.0,
+            13.5,
+            12.0
+          ],
+          "texture": "#coil"
+        }
+      }
+    }
+  ]
+}
