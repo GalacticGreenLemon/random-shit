@@ -6,6 +6,8 @@ import org.bukkit.inventory.FurnaceRecipe;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.Recipe;
 import org.bukkit.inventory.RecipeChoice;
+import org.bukkit.inventory.ShapelessRecipe;
+import org.bukkit.Tag;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -25,10 +27,14 @@ public final class Processing {
     public record PressRecipe(int inputCount, ItemStack result) {
     }
 
+    public record SawRecipe(ItemStack result) {
+    }
+
     private static final Map<Material, MillRecipe> MILL = new EnumMap<>(Material.class);
     private static final Map<Material, PressRecipe> PRESS = new EnumMap<>(Material.class);
     private static final Map<Material, List<Output>> WASH = new EnumMap<>(Material.class);
     private static final Map<Material, ItemStack> SMELT = new EnumMap<>(Material.class);
+    private static final Map<Material, SawRecipe> SAW = new EnumMap<>(Material.class);
 
     private Processing() {
     }
@@ -126,6 +132,13 @@ public final class Processing {
             if (r instanceof FurnaceRecipe fr && fr.getInputChoice() instanceof RecipeChoice.MaterialChoice mc) {
                 for (Material m : mc.getChoices()) SMELT.putIfAbsent(m, fr.getResult());
             }
+            // --- Saw: whatever a crafting table turns into planks from one log, half as much again
+            if (r instanceof ShapelessRecipe sr && sr.getChoiceList().size() == 1
+                    && Tag.PLANKS.isTagged(sr.getResult().getType())
+                    && sr.getChoiceList().getFirst() instanceof RecipeChoice.MaterialChoice mc) {
+                ItemStack out = sr.getResult().asQuantity(sr.getResult().getAmount() * 3 / 2);
+                for (Material m : mc.getChoices()) SAW.putIfAbsent(m, new SawRecipe(out));
+            }
         }
     }
 
@@ -143,6 +156,10 @@ public final class Processing {
 
     public static List<Output> wash(ItemStack s) {
         return vanilla(s) ? WASH.get(s.getType()) : null;
+    }
+
+    public static SawRecipe saw(ItemStack s) {
+        return vanilla(s) ? SAW.get(s.getType()) : null;
     }
 
     public static ItemStack smelt(ItemStack s) {

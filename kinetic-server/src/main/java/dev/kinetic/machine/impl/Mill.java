@@ -102,27 +102,7 @@ public class Mill extends Machine implements ItemAcceptor {
     }
 
     private void output(ItemStack stack) {
-        Block self = block();
-        for (BlockFace f : Orient.HORIZONTAL) {
-            Block b = self.getRelative(f);
-            if (!ItemMoves.canReceive(manager, b)) continue;
-            stack = ItemMoves.insert(manager, b, stack);
-            if (stack == null) return;
-        }
-        for (BlockFace f : Orient.HORIZONTAL) {
-            if (manager.at(self.getRelative(f)) instanceof Conveyor) {
-                ItemMoves.drop(self.getRelative(f).getLocation().add(0.5, Conveyor.SURFACE + 0.05, 0.5), stack);
-                return;
-            }
-        }
-        for (BlockFace f : Orient.HORIZONTAL) {
-            Block b = self.getRelative(f);
-            if (b.isPassable() && !b.isLiquid() && manager.at(b) == null) {
-                ItemMoves.drop(b.getLocation().add(0.5, 0.2, 0.5), stack);
-                return;
-            }
-        }
-        ItemMoves.drop(center().add(0, 0.6, 0), stack);
+        ItemMoves.output(manager, block(), stack);
     }
 
     @Override

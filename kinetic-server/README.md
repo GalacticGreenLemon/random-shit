@@ -63,6 +63,8 @@ the zip's `assets/kinetic` folder into yours and set `mode: off`.
   **jams** the network.
 - Hold a **Wrench** and look at a machine to see speed and stress in the action bar.
 - Placing a cogwheel against a large cogwheel puts it in the diagonal spot where they mesh.
+- A **clutch** disconnects while it gets redstone; a **gearshift** reverses everything past it.
+  A **speedometer** and **stressometer** are shafts with a dial.
 
 ## Windmills and bearings
 
@@ -94,6 +96,10 @@ up. A build touching the ground is usually too big, so keep a gap underneath.
 | Shaft | Carries rotation along its axis. |
 | Cogwheel / Large Cogwheel | Gear meshing, direction reversal, 2:1 speed change. |
 | Gearbox | Relays rotation out of all six faces. |
+| Clutch | A shaft that disconnects while it gets a redstone signal. |
+| Gearshift | A shaft whose far side turns backwards while it gets a redstone signal. |
+| Speedometer | A shaft with a dial reading its speed (full scale 256 RPM). |
+| Stressometer | A shaft with a dial reading how much of the network's stress capacity is used. |
 | Hand Crank | Right-click to turn (sneak for reverse). 32 RPM, 256 SU while cranked. |
 | Water Wheel | Turned by flowing or falling water around its rim. Up to 16 RPM, 16 SU/RPM. |
 | Windmill Bearing | Turns sails built on its front (see above). A quarter RPM per sail, up to 24 RPM. |
@@ -103,9 +109,11 @@ up. A build touching the ground is usually too big, so keep a gap underneath.
 | Grinding Mill | Grinds items dropped on top or fed by conveyor: ores (extra raw ore), cobble → gravel → sand, flowers → dye, bones, blaze rods, wool → string... Output goes to a neighbouring chest, mill or conveyor. Power from below or from meshing cogwheels. |
 | Power Press | Presses what is directly below it: a **Depot**, items riding a **Conveyor Belt**, or items lying on the ground. A whole stack per stroke: ingots → sheets, 9 nuggets → ingot, sugar cane → paper, etc. |
 | Rotary Drill | Breaks the block in front of it (iron-pickaxe drops). Hurts mobs in the way. |
+| Mechanical Saw | Facing sideways: fells the whole tree in front of it (only natural trees, so it won't eat your house), and cuts bamboo, sugar cane, cactus, kelp, melons and pumpkins. Facing up: saws logs dropped on it into planks (6 per log), output like the mill. 4 SU/RPM. |
 | Industrial Fan | Pushes or pulls entities. Air through **lava, fire or a lit campfire** smelts items in the flow; air through **water** washes them (gravel → flint + iron nuggets, concrete powder → concrete, dyed wool → white...). |
 | Conveyor Belt | Half a block tall. Carries items, mobs and players. Delivers into chests, hoppers, furnaces, mills and depots at the end. Belts in a line drive each other. |
 | Depot | Half-height stand that holds one stack. Right-click to put items on or take them off; items dropped on it or delivered by a belt land on it. A press above works on it, and the results wait on the depot. |
+| Funnel | Needs no power. Place it against a chest, furnace, depot or machine: it takes items out and puts them in front of it (into a chest or machine, onto a belt, or onto the ground). Right-click with an empty hand to flip it: it then pulls items lying in front of it into what's behind. Redstone pauses it. |
 | Wrench | Right-click: rotate a machine. Sneak + right-click: pick it up. |
 | Machine Casing, Iron/Copper/Gold Sheet | Crafting materials. |
 
@@ -120,6 +128,10 @@ All recipes are in the recipe book (players learn them on join).
 | 2× Cogwheel | shaft surrounded by 4 planks (plus shape) |
 | Large Cogwheel | cogwheel surrounded by 4 planks (plus shape) |
 | Gearbox | machine casing + cogwheel (shapeless) |
+| Clutch | machine casing + shaft + redstone (shapeless) |
+| Gearshift | machine casing + cogwheel + redstone (shapeless) |
+| Speedometer | machine casing + shaft + compass (shapeless) |
+| Stressometer | speedometer + iron sheet (shapeless) |
 | Hand Crank | 3 planks on top, shaft below the right one |
 | Water Wheel | shaft surrounded by 8 planks |
 | Windmill Bearing | wooden slab / machine casing / shaft, stacked vertically |
@@ -129,6 +141,8 @@ All recipes are in the recipe book (players learn them on join).
 | Power Press | shaft / machine casing / iron block, stacked vertically |
 | Rotary Drill | iron sheets top, left and right; iron ingot centre; casing bottom |
 | Industrial Fan | copper sheets top, left and right; shaft centre; casing bottom |
+| Mechanical Saw | iron sheets top, left and right; shaft centre; casing bottom |
+| 2× Funnel | iron sheet above dried kelp |
 | 4× Conveyor Belt | 3 dried kelp on top, shaft / casing / shaft below |
 | Depot | machine casing + smooth stone slab (shapeless) |
 | Wrench | nugget _ nugget / _ ingot _ / _ stick _ |
@@ -183,9 +197,17 @@ With a vanilla 26.4 client joining that server:
   them turn, stopping them (blocks come back snapped to the grid), and an assembled windmill
   surviving a server restart
 - dyeing sails, growing a blade by clicking a sail, and a cogwheel snapping to a large one
+- the saw felling a 6-log oak and sawing dropped logs into planks; a clutch cutting power
+  and a gearshift flipping the direction under redstone; both gauges' needles; a funnel
+  emptying one chest into another, then (flipped by right-clicking) pulling dropped items
+  into a chest, and pausing under redstone
 
 ## Changelog
 
+- **0.5.0**: new **Mechanical Saw** (fells whole trees, cuts crops; facing up it saws logs
+  into planks), **Funnel** (moves items in or out of chests and machines with no power),
+  **Clutch** and **Gearshift** (redstone control), and **Speedometer** / **Stressometer**
+  gauges.
 - **0.4.0**: windmills are built from real blocks: a **Windmill Bearing** turns the sails
   (new **Sail** block, or wool) and anything else built on its front, as one structure.
   New **Mechanical Bearing** does the same from shaft power. Sails can be dyed. Placing a
@@ -205,4 +227,4 @@ With a vanilla 26.4 client joining that server:
 
 ## Ideas for next
 
-Mechanical saw, deployer-style "use item" arm, belts that span multiple blocks, item vault, steam engine, stress gauges, a pondering-style guide book.
+Deployer-style "use item" arm, belts that span multiple blocks, item vault, steam engine, a mixer and basin, a pondering-style guide book.

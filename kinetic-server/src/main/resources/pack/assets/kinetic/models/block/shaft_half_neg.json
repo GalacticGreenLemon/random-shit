@@ -1,0 +1,77 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "axle": "kinetic:block/axle",
+    "particle": "minecraft:block/iron_block"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        0,
+        6
+      ],
+      "to": [
+        10,
+        8,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6.0,
+            4.0,
+            10.0,
+            12.0
+          ],
+          "texture": "#axle"
+        },
+        "south": {
+          "uv": [
+            6.0,
+            4.0,
+            10.0,
+            12.0
+          ],
+          "texture": "#axle"
+        },
+        "east": {
+          "uv": [
+            6.0,
+            4.0,
+            10.0,
+            12.0
+          ],
+          "texture": "#axle"
+        },
+        "west": {
+          "uv": [
+            6.0,
+            4.0,
+            10.0,
+            12.0
+          ],
+          "texture": "#axle"
+        },
+        "up": {
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ],
+          "texture": "#axle"
+        },
+        "down": {
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ],
+          "texture": "#axle"
+        }
+      }
+    }
+  ]
+}

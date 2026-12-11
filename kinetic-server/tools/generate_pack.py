@@ -207,6 +207,70 @@ MECH_BEARING_TEX = {"casing": CASING, "inner": SMOOTH_STONE, "trim": ANDESITE, "
                     "plate": f"{NS}:block/bearing_plate", "axle": AXLE, "particle": ANDESITE}
 
 
+def shaft_half(lo, hi):
+    return model({"axle": AXLE, "particle": IRON}, [axle(lo=lo, hi=hi)])
+
+
+def switch_body(face_tex, band_tex):
+    """Clutch / gearshift: a casing around the shaft (along Y) with a lamp band."""
+    return model({"side": face_tex, "end": CASING, "band": band_tex, "particle": CASING}, [
+        el((1, 2, 1), (15, 14, 15), {"*": "side", "up": "end", "down": "end"}),
+        el((0.5, 7, 0.5), (15.5, 9, 15.5), "band", faces=("north", "south", "east", "west")),
+    ])
+
+
+def gauge_body(dial):
+    # Shaft along X; dials on the north and south faces.
+    return model({"dial": dial, "side": CASING, "particle": CASING}, [
+        el((1, 1, 1), (15, 15, 15), {"*": "side", "north": "dial", "south": "dial"}),
+    ])
+
+
+def gauge_needle():
+    # On the north face, pointing up from the centre; turned around Z by the plugin.
+    return model({"needle": "minecraft:block/red_concrete", "hub": "minecraft:block/black_concrete",
+                  "particle": "minecraft:block/red_concrete"}, [
+        el((7.5, 8, 0.45), (8.5, 13.5, 0.75), "needle"),
+        el((7, 7, 0.3), (9, 9, 0.9), "hub"),
+    ])
+
+
+def saw_body():
+    return [el((0, 0, 0), (16, 10, 16), {"*": "casing", "up": "slot"}),
+            el((-0.01, 7, -0.01), (16.01, 9, 16.01), "trim", faces=("north", "south", "east", "west"))]
+
+
+def saw_blade():
+    # Two crossed squares in the YZ plane make an eight-toothed blade; it
+    # turns around X, half hidden in the body.
+    els = []
+    for angle in (0, 45):
+        r = ("x", angle) if angle else None
+        els.append(el((7.5, 1.5, 4.5), (8.5, 14.5, 11.5), "blade", rot=r))
+        els.append(el((7.5, 4.5, 1.5), (8.5, 11.5, 14.5), "blade", rot=r))
+    els.append(el((7, 6.5, 6.5), (9, 9.5, 9.5), "hub"))
+    return els
+
+
+SAW_TEX = {"casing": CASING, "slot": f"{NS}:block/saw_top", "trim": IRON, "blade": f"{NS}:block/saw_blade",
+           "hub": ANDESITE, "particle": IRON}
+
+
+def funnel_model(rim):
+    # Mouth facing up; the base sits against the inventory. It fills the whole
+    # block (the collision is a full block): a narrow neck widening in two
+    # steps to a full-width rim.
+    def ring(lo, hi, y0, y1, w, tex):
+        return [el((lo, y0, lo), (hi, y1, lo + w), tex), el((lo, y0, hi - w), (hi, y1, hi), tex),
+                el((lo, y0, lo + w), (lo + w, y1, hi - w), tex), el((hi - w, y0, lo + w), (hi, y1, hi - w), tex)]
+    return model({"frame": ANDESITE, "rim": rim, "mouth": f"{NS}:block/funnel_mouth", "particle": ANDESITE}, [
+        el((2, 0, 2), (14, 3, 14), "frame"),
+        el((3, 3, 3), (13, 6, 13), {"*": "frame", "up": "mouth"}),
+        *ring(1, 15, 6, 11, 2, "rim"),
+        *ring(0, 16, 11, 16, 2, "rim"),
+    ])
+
+
 def sail_elements(upright=False):
     """A canvas panel in a spruce frame, with a batten across the middle and
     steel corner brackets. Facing up (thin along Y); upright for the item icon.
@@ -520,6 +584,74 @@ def sail_canvas_texture():
     return img
 
 
+def dial_texture(bezel):
+    """Gauge face: dark dial, coloured scale from bottom-left round to bottom-right."""
+    rng = random.Random(31)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            px[x, y] = jitter(rng, bezel, 5)
+    for y in range(2, 14):
+        for x in range(2, 14):
+            d = math.hypot(x - 7.5, y - 7.5)
+            if d <= 6.2:
+                px[x, y] = jitter(rng, (34, 34, 38), 3)
+    for y in range(16):
+        for x in range(16):
+            d = math.hypot(x - 7.5, y - 7.5)
+            if not 4.3 <= d <= 5.9:
+                continue
+            # Angle clockwise from straight up, as seen on the face.
+            ang = math.degrees(math.atan2(x - 7.5, -(y - 7.5)))
+            if ang < -135 or ang > 135:
+                continue
+            t = (ang + 135) / 270
+            if t < 0.5:
+                c = (int(80 + 300 * t), 200, 70)
+            else:
+                c = (230, int(200 - 300 * (t - 0.5)), 50)
+            px[x, y] = c + (255,)
+    for (x, y) in ((7, 7), (8, 7), (7, 8), (8, 8)):
+        px[x, y] = (200, 200, 200, 255)
+    return img
+
+
+def saw_top_texture():
+    img = casing_texture()
+    px = img.load()
+    for y in range(3, 13):
+        for x in range(7, 9):
+            px[x, y] = (24, 22, 20, 255)
+    return img
+
+
+def saw_blade_texture():
+    rng = random.Random(41)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            v = 176 + int(14 * math.sin((x + y) * 0.7)) + rng.randint(-6, 6)
+            c = (v, v + 2, v + 6, 255)
+            if x in (0, 15) or y in (0, 15):
+                c = (120, 122, 128, 255)
+            px[x, y] = c
+    return img
+
+
+def funnel_mouth_texture():
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            c = (28, 26, 24, 255)
+            if x % 4 == 1 or y % 4 == 1:
+                c = (70, 72, 76, 255)
+            px[x, y] = c
+    return img
+
+
 def wrench_texture():
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     px = img.load()
@@ -620,6 +752,11 @@ def main():
     save(plate_texture(True), "block/windmill_plate.png")
     save(plate_texture(False), "block/bearing_plate.png")
     save(sail_canvas_texture(), "block/sail_canvas.png")
+    save(dial_texture((178, 110, 70)), "block/gauge_speed.png")
+    save(dial_texture((150, 154, 160)), "block/gauge_stress.png")
+    save(saw_top_texture(), "block/saw_top.png")
+    save(saw_blade_texture(), "block/saw_blade.png")
+    save(funnel_mouth_texture(), "block/funnel_mouth.png")
 
     # Half-height machines stand on a petrified oak slab, a block that never
     # generates; draw its bottom half as nothing so only our model shows.
@@ -640,6 +777,28 @@ def main():
     block_model("water_wheel", water_wheel_model())
     block_model("depot", depot_model())
     block_model("sail", model(SAIL_TEX, sail_elements(upright=True)), dyed=True)
+    block_model("shaft_half_neg", shaft_half(0, 8))
+    block_model("shaft_half_pos", shaft_half(8, 16))
+    lamp, lamp_on = "minecraft:block/redstone_lamp", "minecraft:block/redstone_lamp_on"
+    block_model("clutch_body", switch_body(CASING, lamp), item_name="clutch_body")
+    block_model("clutch_body_on", switch_body(CASING, lamp_on))
+    block_model("gearshift_body", switch_body(GEARBOX, lamp))
+    block_model("gearshift_body_on", switch_body(GEARBOX, lamp_on))
+    for name in ("clutch", "gearshift"):
+        body = json.loads((PACK / f"assets/{NS}/models/block/{name}_body.json").read_text())
+        body["elements"].append(axle())
+        body["textures"]["axle"] = AXLE
+        block_model(name, body)
+    block_model("gauge_needle", gauge_needle())
+    for name, dial in (("speedometer", f"{NS}:block/gauge_speed"), ("stressometer", f"{NS}:block/gauge_stress")):
+        body = gauge_body(dial)
+        block_model(name + "_body", body)
+        icon = json.loads(json.dumps(body))
+        icon["textures"]["axle"] = AXLE
+        icon["elements"].append(el((0, 6, 6), (16, 10, 10), "axle"))
+        block_model(name, icon)
+    block_model("funnel", funnel_model(COPPER))
+    block_model("funnel_push", funnel_model("minecraft:block/oxidized_copper"))
     block_model("sail_panel", model(SAIL_TEX, sail_elements()), dyed=True)
     for name, tex in (("conveyor", BELT_IDLE), ("conveyor_forward", BELT), ("conveyor_reverse", BELT_REV)):
         block_model(name, conveyor_model(tex))
@@ -654,6 +813,7 @@ def main():
         "press": (PRESS_TEX, {"frame": press_frame(), "head": press_head()}, False),
         "drill": (DRILL_TEX, {"body": drill_body(), "head": drill_head()}, False),
         "fan": (FAN_TEX, {"casing": fan_casing(), "blades": fan_blades()}, False),
+        "saw": (SAW_TEX, {"body": saw_body(), "blade": saw_blade()}, False),
     }
     for name, (tex, parts, big) in multipart.items():
         combined = []

@@ -1,0 +1,129 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "side": "kinetic:block/gearbox",
+    "end": "kinetic:block/casing",
+    "band": "minecraft:block/redstone_lamp_on",
+    "particle": "kinetic:block/casing"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        2,
+        1
+      ],
+      "to": [
+        15,
+        14,
+        15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1.0,
+            2.0,
+            15.0,
+            14.0
+          ],
+          "texture": "#side"
+        },
+        "south": {
+          "uv": [
+            1.0,
+            2.0,
+            15.0,
+            14.0
+          ],
+          "texture": "#side"
+        },
+        "east": {
+          "uv": [
+            1.0,
+            2.0,
+            15.0,
+            14.0
+          ],
+          "texture": "#side"
+        },
+        "west": {
+          "uv": [
+            1.0,
+            2.0,
+            15.0,
+            14.0
+          ],
+          "texture": "#side"
+        },
+        "up": {
+          "uv": [
+            1.0,
+            1.0,
+            15.0,
+            15.0
+          ],
+          "texture": "#end"
+        },
+        "down": {
+          "uv": [
+            1.0,
+            1.0,
+            15.0,
+            15.0
+          ],
+          "texture": "#end"
+        }
+      }
+    },
+    {
+      "from": [
+        0.5,
+        7,
+        0.5
+      ],
+      "to": [
+        15.5,
+        9,
+        15.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0.5,
+            7.0,
+            15.5,
+            9.0
+          ],
+          "texture": "#band"
+        },
+        "south": {
+          "uv": [
+            0.5,
+            7.0,
+            15.5,
+            9.0
+          ],
+          "texture": "#band"
+        },
+        "east": {
+          "uv": [
+            0.5,
+            7.0,
+            15.5,
+            9.0
+          ],
+          "texture": "#band"
+        },
+        "west": {
+          "uv": [
+            0.5,
+            7.0,
+            15.5,
+            9.0
+          ],
+          "texture": "#band"
+        }
+      }
+    }
+  ]
+}
