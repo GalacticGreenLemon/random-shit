@@ -332,9 +332,7 @@ public final class Session {
     }
 
     private static void push(Display d, Transformation t, int ticks) {
-        d.setInterpolationDelay(0);
-        d.setInterpolationDuration(ticks);
-        d.setTransformation(t);
+        DisplayPart.animate(d, t, ticks);
     }
 
     // ------------------------------------------------------------------ things

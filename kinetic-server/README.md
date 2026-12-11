@@ -377,6 +377,10 @@ With a vanilla 26.4 client joining that server:
 
 ## Changelog
 
+- **0.13.1**: fixed the still parts of machines bobbing up and down in ponder scenes (the
+  hand crank's base, the drill, clutch, gearshift, gauges, bearings and others: only the
+  turning parts should move). Machines in the world and on bearings and carts now use the
+  same check, so they can't run into it either.
 - **0.13.0**: **Ponder scenes**: an animated 3D scene for every machine, played in front
   of you and seen only by you, with captions, highlights and chat buttons (next step,
   replay, close, other machines). The new **Kinetic Guide** opens them: right-click a

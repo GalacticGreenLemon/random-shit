@@ -1,5 +1,6 @@
 package dev.kinetic.contraption;
 
+import dev.kinetic.machine.DisplayPart;
 import dev.kinetic.item.KItem;
 import dev.kinetic.machine.MachineManager;
 import dev.kinetic.machine.MachineType;
@@ -537,9 +538,7 @@ public final class Contraption {
         for (int i = 0; i < displays.size(); i++) {
             Display d = displays.get(i);
             if (!d.isValid()) continue;
-            d.setInterpolationDelay(0);
-            d.setInterpolationDuration(ticks);
-            d.setTransformation(transformation(pieces.get(i), q, shift));
+            DisplayPart.animate(d, transformation(pieces.get(i), q, shift), ticks);
         }
         if (machines.isEmpty()) return;
         CarriedMachine.Frame frame = new CarriedMachine.Frame(q, new Vector3f(pivot), shift);

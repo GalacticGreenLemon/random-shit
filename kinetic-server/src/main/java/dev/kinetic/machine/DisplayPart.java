@@ -136,9 +136,20 @@ public final class DisplayPart {
     }
 
     private void push(Transformation t, int ticks) {
-        entity.setInterpolationDelay(0);
-        entity.setInterpolationDuration(ticks);
-        entity.setTransformation(t);
+        animate(entity, t, ticks);
+    }
+
+    /**
+     * Sends a display a new transformation for the client to animate towards
+     * over {@code ticks}. Does nothing if it's already there: resending the
+     * timing of a display that hasn't moved makes the client replay its last
+     * movement, so a fixed part would bob and a still half would jitter.
+     */
+    public static void animate(Display d, Transformation t, int ticks) {
+        if (t.equals(d.getTransformation())) return;
+        d.setInterpolationDelay(0);
+        d.setInterpolationDuration(ticks);
+        d.setTransformation(t);
     }
 
     private Transformation transformation(float angleDeg, Vector3f axis) {

@@ -151,9 +151,7 @@ public final class CarriedMachine {
         for (int i = 0; i < displays.size(); i++) {
             ItemDisplay d = displays.get(i);
             if (!d.isValid()) continue;
-            d.setInterpolationDelay(0);
-            d.setInterpolationDuration(ticks);
-            d.setTransformation(partTransformation(parts.get(i), frame, toAngle));
+            DisplayPart.animate(d, partTransformation(parts.get(i), frame, toAngle), ticks);
         }
         if (sub != null) sub.moveTo(subRotation(frame, toAngle), subShift(frame), ticks);
     }
