@@ -149,6 +149,8 @@ With a vanilla 26.4 client joining that server:
 
 ## Changelog
 
+- **0.2.1**: fixed one click placing two machines (and wrench turns or crank turns counting
+  twice).
 - **0.2.0**: the resource pack is served on the game port (no extra port to open), fixed
   the pack link for 26.4 clients (it was broken, so players saw no textures), pack
   diagnostics in the console, and `/kinetic menu` for creative players.

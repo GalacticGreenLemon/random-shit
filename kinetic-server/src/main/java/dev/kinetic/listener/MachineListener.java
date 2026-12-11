@@ -52,11 +52,21 @@ public final class MachineListener implements Listener {
         Block clicked = e.getClickedBlock();
         Machine target = manager.at(clicked);
         int now = Bukkit.getCurrentTick();
+        // One click can arrive as several events: the off-hand echo, and the
+        // "use item" packet that follows a click the client thinks did nothing,
+        // which Paper turns into a second click on whatever the player now looks
+        // at (the machine that was just placed). Holding the button repeats
+        // every 4 ticks, so anything sooner is the same click.
+        Integer last = handled.get(p.getUniqueId());
+        boolean echo = last != null && now - last <= 2;
 
         if (e.getHand() == EquipmentSlot.OFF_HAND) {
-            Integer t = handled.get(p.getUniqueId());
-            if (t != null && t == now) cancel(e);
+            if (echo) cancel(e);
             else if (target != null && KItem.of(e.getItem()) != null) cancel(e);
+            return;
+        }
+        if (echo) {
+            cancel(e);
             return;
         }
 
