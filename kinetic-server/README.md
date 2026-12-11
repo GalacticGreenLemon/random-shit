@@ -23,7 +23,7 @@ Built for **Paper 26.4** (Java 25).
 
 ## Install
 
-1. Drop `KineticServer-0.1.0.jar` into `plugins/`. A prebuilt copy is in [`dist/`](dist/).
+1. Drop the jar from [`dist/`](dist/) into `plugins/` (remove any older `KineticServer-*.jar` first).
 2. Restart. Players get the pack when they join. Nothing else to open or upload: the pack
    is downloaded from the same address and port players join with.
 
@@ -146,6 +146,13 @@ With a vanilla 26.4 client joining that server:
 - `/kinetic menu`: shift-click gives a stack, click builds up a stack on the cursor
 - placing machines by right-clicking, and mining them in survival (crack animation, drop)
 - turning the hand crank, the wrench's speed/stress readout, and pick-block in creative
+
+## Changelog
+
+- **0.2.0**: the resource pack is served on the game port (no extra port to open), fixed
+  the pack link for 26.4 clients (it was broken, so players saw no textures), pack
+  diagnostics in the console, and `/kinetic menu` for creative players.
+- **0.1.0**: first version.
 
 ## Ideas for next
 
