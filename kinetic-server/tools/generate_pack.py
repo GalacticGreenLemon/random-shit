@@ -580,6 +580,29 @@ def mixer_head():
     ]
 
 
+def deployer_body():
+    # Facing up: the arm comes out of the top. A coloured band shows the mode.
+    return [
+        el((0, 0, 0), (16, 10, 16), {"*": "casing", "down": "back"}),
+        el((0, 10, 0), (16, 11, 16), "band"),
+        el((0, 11, 0), (16, 12, 16), {"*": "plate", "up": "front"}),
+    ]
+
+
+def deployer_arm():
+    # The rod runs deep into the body so it never leaves a gap when the arm reaches out.
+    return [
+        el((7, 0.5, 7), (9, 14, 9), "rod"),
+        el((4.5, 14, 4.5), (11.5, 15, 11.5), "palm"),
+        el((4.5, 15, 7), (5.5, 16.5, 9), "finger"),
+        el((10.5, 15, 7), (11.5, 16.5, 9), "finger"),
+    ]
+
+
+DEPLOYER_TEX = {"casing": CASING, "back": SPRUCE_LOG_TOP, "band": COPPER, "plate": ANDESITE,
+                "front": SMOOTH_STONE, "rod": AXLE, "palm": COPPER, "finger": IRON, "particle": CASING}
+
+
 MIXER_TEX = {"casing": CASING, "top": SPRUCE_LOG_TOP, "trim": COPPER, "whisk": IRON, "collar": ANDESITE,
              "rod": AXLE, "particle": CASING}
 
@@ -1069,6 +1092,7 @@ def main():
         "fan": (FAN_TEX, {"casing": fan_casing(), "blades": fan_blades()}, False),
         "saw": (SAW_TEX, {"body": saw_body(), "blade": saw_blade()}, False),
         "mixer": (MIXER_TEX, {"body": mixer_body(), "head": mixer_head()}, False),
+        "deployer": (DEPLOYER_TEX, {"body": deployer_body(), "arm": deployer_arm()}, False),
     }
     for name, (tex, parts, big) in multipart.items():
         combined = []
@@ -1076,6 +1100,8 @@ def main():
             block_model(f"{name}_{part}", model(tex, els))
             combined += els
         block_model(name, model(tex, combined, big=big))
+
+    block_model("deployer_body_punch", model({**DEPLOYER_TEX, "band": "minecraft:block/redstone_block"}, deployer_body()))
 
     # Flat items
     flat_item("wrench", wrench_texture())

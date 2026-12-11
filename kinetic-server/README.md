@@ -164,6 +164,7 @@ online (assemblers placed by `/kinetic place` have no owner, and their carts alw
 | Depot | Half-height stand that holds one stack. Right-click to put items on or take them off; items dropped on it or delivered by a belt land on it. A press above works on it, and the results wait on the depot. |
 | Basin | Needs no power. Half a block tall: items dropped or thrown in land on its floor, and belts, funnels and right-clicks put items in too. A **Mechanical Mixer** above it works on what it holds. Finished items go straight into a chest or depot underneath, or wait in the basin for a funnel (or an empty hand) to take them out. |
 | Mechanical Mixer | Sits on top of a basin and stirs its contents into anything a **shapeless** crafting recipe makes from them: dyes (red + yellow → orange), concrete powder, books, fire charges, stews, mossy cobblestone, even shapeless machine recipes. It also makes two things crafting can't: 4 dirt + a water bucket → 4 mud, and 2 sand + 2 gravel + a water bucket → 4 clay balls (the bucket comes back empty). One batch at a time, longer for recipes with more ingredients (about 4 s for concrete powder at 32 RPM). Power from above or from meshing cogwheels. 4 SU/RPM. |
+| Deployer | An arm that uses the item it holds the way a player's hand would, on the block in front of it (or, if that space is empty, on the block beyond it, so it can work on the ground from two blocks up). Right-click it with an item to load it (a different item swaps); an empty hand takes the item back. Funnels and belts can refill it. **Use mode** places blocks, plants seeds and saplings, bone-meals crops, tills dirt with a hoe, makes paths with a shovel, strips logs with an axe, fills and empties buckets, lights things with flint and steel, shears sheep, milks cows and goats, and feeds animals. Facing a **depot**, it strips logs with an axe or waxes copper with honeycomb, one item per reach. **Punch mode** (sneak + right-click with an empty hand; the band turns red) mines what's in front at the speed of a player with the same tool, and hits mobs with it (never players). Tools wear out and Unbreaking counts. Filled buckets and milk wait inside for a funnel or a hand. 4 SU/RPM. |
 | Funnel | Needs no power. Place it against a chest, furnace, depot, basin or machine: it takes items out and puts them in front of it (into a chest or machine, onto a belt, or onto the ground). Right-click with an empty hand to flip it: it then pulls items lying in front of it into what's behind. Redstone pauses it. |
 | Cart Assembler | Needs no rotation. Goes under a rail. Powered by redstone, it loads the build above the rail onto the next minecart; unpowered, it stops a loaded cart and unloads it. See [Minecart contraptions](#minecart-contraptions). |
 | Wrench | Right-click: rotate a machine. Sneak + right-click: pick it up. |
@@ -202,6 +203,7 @@ All recipes are in the recipe book (players learn them on join).
 | Depot | machine casing + smooth stone slab (shapeless) |
 | Basin | andesite in a U shape (`A _ A` / `A X A`) with an iron sheet in the bottom middle |
 | Mechanical Mixer | cogwheel / machine casing / iron sheet, stacked vertically |
+| Deployer | shaft / machine casing / copper sheet, stacked vertically |
 | Wrench | nugget _ nugget / _ ingot _ / _ stick _ |
 
 Sheets only come from the Power Press, so a press comes before drills and fans.
@@ -280,11 +282,21 @@ With a vanilla 26.4 client joining that server:
   into a chest below; orange dye from red and yellow; a book; items shown lying in the basin;
   right-clicking leather into a basin and taking everything out with an empty hand; basin
   contents surviving a restart
+- deployers: placing cobblestone, tilling grass, planting wheat on watered farmland,
+  bone-mealing wheat to full growth (and then stopping), shearing a sheep, milking a cow
+  with a stack of buckets, filling a bucket from water in front, stripping a depot's oak logs
+  with an axe; in punch mode, mining stone with an iron pickaxe (cobblestone drops, crack
+  animation) and hitting a pig to death; loading them by right-clicking from the client,
+  switching modes with sneak + right-click, the arm reaching out with the tool pointing
+  forward, and everything they hold surviving a restart
 - belt arrows pointing the way things move, and close-ups of cogwheels, the large cogwheel,
   crushing wheels and the saw with no flickering faces
 
 ## Changelog
 
+- **0.11.0**: **Deployer**: uses the item it holds on the block in front (places, plants,
+  bone-meals, tills, strips, buckets, shears, milks, feeds, and works on depot items), or in
+  punch mode mines and fights with it.
 - **0.10.0**: **Mechanical Mixer** and **Basin**: mix anything a shapeless crafting recipe
   makes (dyes, concrete powder, books...), plus mud and clay with a water bucket. Funnels
   can take finished items out of a basin.
@@ -324,6 +336,6 @@ With a vanilla 26.4 client joining that server:
 
 ## Ideas for next
 
-Deployer-style "use item" arm, belts that span multiple blocks, item vault,
-steam engine, drills and saws on bearing builds (a tunnel bore), more machines that work on
-carts (harvesters, ploughs, storage for what drills dig up), a pondering-style guide book.
+Belts that span multiple blocks, item vault, steam engine, drills and saws on bearing builds
+(a tunnel bore), more machines that work on carts (harvesters, ploughs, storage for what
+drills dig up), deployers on carts, a pondering-style guide book.

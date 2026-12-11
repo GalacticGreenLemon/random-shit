@@ -11,6 +11,7 @@ import dev.kinetic.machine.impl.Funnel;
 import dev.kinetic.machine.impl.Gauge;
 import dev.kinetic.machine.impl.Gearshift;
 import dev.kinetic.machine.impl.Saw;
+import dev.kinetic.machine.impl.Deployer;
 import dev.kinetic.machine.impl.Depot;
 import dev.kinetic.machine.impl.Drill;
 import dev.kinetic.machine.impl.Fan;
@@ -59,6 +60,7 @@ public enum MachineType {
     DEPOT(KItem.DEPOT, OrientKind.NONE, Material.SMOOTH_STONE, 10, Depot::new, Shape.LOW),
     BASIN(KItem.BASIN, OrientKind.NONE, Material.ANDESITE, 10, Basin::new, Shape.LOW),
     MIXER(KItem.MIXER, OrientKind.AXIS_Y, Material.ANDESITE, 18, Mixer::new),
+    DEPLOYER(KItem.DEPLOYER, OrientKind.FACING, Material.ANDESITE, 16, Deployer::new),
     FUNNEL(KItem.FUNNEL, OrientKind.FACING, Material.ANDESITE, 8, Funnel::new),
     CART_ASSEMBLER(KItem.CART_ASSEMBLER, OrientKind.NONE, Material.IRON_BLOCK, 14, CartAssembler::new);
 
