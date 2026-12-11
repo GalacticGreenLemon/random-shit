@@ -115,6 +115,27 @@ Nobody can ride a loaded cart (the blocks take the seat). Breaking or killing a 
 puts its blocks down where it is (anything that doesn't fit drops as items). A loaded cart
 keeps its blocks through chunk unloads and restarts. Furnace minecarts can carry builds too.
 
+### Machines on carts
+
+A cart also picks up these machines when they're part of the build, and they keep working
+while it moves:
+
+- **Windmill Bearing**: assemble its sails first (right-click it), then load it. It keeps
+  turning in the wind as the cart rolls, like a propeller or a travelling windmill.
+- **Mechanical Bearing**: assemble what's on its front first. On a cart it's geared to the
+  wheels: it turns while the cart moves (a quarter turn per block, up to 24 RPM), backwards
+  when the cart backs up, and stops when the cart stops. No power source needed.
+- **Rotary Drill**: mines whatever the cart runs it into. The cart waits while it drills
+  each block, then carries on. Drops fall where the block was. It won't touch rails.
+- **Mechanical Saw**: cuts trees (the whole tree), bamboo, sugar cane, cactus, melons and
+  pumpkins that it passes.
+
+A bearing that isn't assembled just rides along with the blocks on its front fixed in place.
+When the cart unloads, the machines go back down turned to match, and assembled bearings keep
+their builds (a windmill starts turning again on the spot). Drills and saws only break
+blocks the player who placed the Cart Assembler could break, and only while that player is
+online (assemblers placed by `/kinetic place` have no owner, and their carts always drill).
+
 ## Items
 
 | Item | What it does |
@@ -244,11 +265,20 @@ With a vanilla 26.4 client joining that server:
 - water wheels lying flat: a small wheel and a large wheel beside a stream (8 RPM each), a
   wheel placed on the ground from the client lying flat, and wheels in the middle of a wide
   stream staying still with the "cancels out" hint; the standing large wheel still turning
+- machines on a minecart: an assembled 8-sail windmill facing forward and a mechanical
+  bearing with an L-shaped build on top, both turning while the cart rode round a curve,
+  and put back assembled (the windmill turning again) at the unloading assembler; a drill
+  and a saw on a cart boring through stone, cobblestone and dirt across the track (the cart
+  waits for each block), felling a tree beside it, and drilling again after the curve; a
+  parked cart with a bearing and a drill surviving a restart, then drilling and unloading
 - belt arrows pointing the way things move, and close-ups of cogwheels, the large cogwheel,
   crushing wheels and the saw with no flickering faces
 
 ## Changelog
 
+- **0.9.0**: minecarts carry machines: windmill bearings keep turning their sails, mechanical
+  bearings turn with the cart's wheels, and drills and saws mine and cut what the cart runs
+  into (the cart waits while they work). Unloading puts them back still assembled.
 - **0.8.0**: water wheels (small and large) can lie flat: place them on the ground, or turn
   them with the wrench. A flat wheel turns from a current running past one side. The large
   wheel also feels water just outside its rim. Wheels whose water cancels out now say so.
@@ -283,5 +313,5 @@ With a vanilla 26.4 client joining that server:
 ## Ideas for next
 
 Mixer and basin, Deployer-style "use item" arm, belts that span multiple blocks, item vault,
-steam engine, carts pushing machines (drills and saws on a moving cart), a pondering-style
-guide book.
+steam engine, drills and saws on bearing builds (a tunnel bore), more machines that work on
+carts (harvesters, ploughs, storage for what drills dig up), a pondering-style guide book.

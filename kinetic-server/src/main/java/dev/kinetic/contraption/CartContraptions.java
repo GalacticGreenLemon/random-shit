@@ -2,6 +2,7 @@ package dev.kinetic.contraption;
 
 import dev.kinetic.KineticPlugin;
 import dev.kinetic.machine.MachineManager;
+import dev.kinetic.machine.impl.Windmill;
 import io.papermc.paper.entity.TeleportFlag;
 import org.bukkit.Axis;
 import org.bukkit.Bukkit;
@@ -45,12 +46,14 @@ public final class CartContraptions implements Listener {
     private static final NamespacedKey YAW = new NamespacedKey("kinetic", "cart_yaw");
     private static final NamespacedKey HEADING = new NamespacedKey("kinetic", "cart_heading");
     private static final NamespacedKey LIFT = new NamespacedKey("kinetic", "cart_lift");
+    private static final NamespacedKey OWNER = new NamespacedKey("kinetic", "cart_owner");
     /** How high riders sit above a minecart's position; measured again once the displays ride. */
     private static final float SEAT_GUESS = 0.0625f;
 
     private final KineticPlugin plugin;
     private final MachineManager manager;
     private final Map<UUID, Ride> rides = new HashMap<>();
+    private long ticks;
 
     /** One loaded cart and the blocks on it. */
     private final class Ride {
@@ -65,14 +68,19 @@ public final class CartContraptions implements Listener {
         final float lift;
         float seat = SEAT_GUESS;
         int age;
+        /** Who loaded it: drills and saws on it only break what they could. */
+        final UUID owner;
+        /** The cart's velocity while a drill or saw holds it still. */
+        Vector held;
 
-        Ride(Minecart cart, Contraption contraption, double yaw, double hx, double hz, float lift) {
+        Ride(Minecart cart, Contraption contraption, double yaw, double hx, double hz, float lift, UUID owner) {
             this.cart = cart;
             this.contraption = contraption;
             this.yaw = yaw;
             this.hx = hx;
             this.hz = hz;
             this.lift = lift;
+            this.owner = owner;
         }
 
         void place() {
@@ -84,7 +92,7 @@ public final class CartContraptions implements Listener {
         void spawn() {
             age = 0;
             place();
-            contraption.spawnRiding(cart, yaw);
+            contraption.spawnRiding(manager, cart, yaw);
         }
     }
 
@@ -104,12 +112,14 @@ public final class CartContraptions implements Listener {
     // ------------------------------------------------------------- load / unload
 
     /**
-     * Lifts the build on top of {@code rail} onto {@code cart}. Returns why it
-     * couldn't, or null. {@code owner} (if online) is asked about protection.
+     * Lifts the build on top of {@code rail} onto {@code cart}, machines too.
+     * Returns why it couldn't, or null. {@code owner} (if online) is asked
+     * about protection, now and when drills on the cart break things.
      */
-    public String assemble(Minecart cart, Block rail, Player owner) {
+    public String assemble(Minecart cart, Block rail, UUID owner) {
         if (carries(cart)) return null;
-        Contraption.Result r = Contraption.assemble(manager, rail, BlockFace.UP, maxBlocks(), owner);
+        Player player = owner == null ? null : Bukkit.getPlayer(owner);
+        Contraption.Result r = Contraption.assemble(manager, rail, BlockFace.UP, maxBlocks(), player, true);
         if (r.error() != null) return r.error();
 
         // Line the cart up with the rail so the blocks don't shift sideways.
@@ -122,7 +132,7 @@ public final class CartContraptions implements Listener {
 
         double[] h = heading(v, rail);
         float lift = (float) (cart.getLocation().getY() - rail.getY());
-        Ride ride = new Ride(cart, r.contraption(), 0, h[0], h[1], lift);
+        Ride ride = new Ride(cart, r.contraption(), 0, h[0], h[1], lift, owner);
         save(ride);
         rides.put(cart.getUniqueId(), ride);
         ride.spawn();
@@ -134,6 +144,7 @@ public final class CartContraptions implements Listener {
         Ride ride = rides.remove(cart.getUniqueId());
         if (ride == null) ride = load(cart);
         if (ride == null) return;
+        for (CarriedMachine m : ride.contraption.machines()) m.stop();
         ride.contraption.despawn();
         if (stop) {
             cart.setVelocity(new Vector());
@@ -148,6 +159,7 @@ public final class CartContraptions implements Listener {
         pdc.remove(YAW);
         pdc.remove(HEADING);
         pdc.remove(LIFT);
+        pdc.remove(OWNER);
     }
 
     /** The way a cart is going: from its motion, else along its rail. */
@@ -166,6 +178,7 @@ public final class CartContraptions implements Listener {
     // --------------------------------------------------------------- per tick
 
     public void tick() {
+        ticks++;
         var it = rides.values().iterator();
         while (it.hasNext()) {
             Ride ride = it.next();
@@ -179,6 +192,48 @@ public final class CartContraptions implements Listener {
             if (ride.age == 3) measureSeat(ride);
             if (ride.age % 40 == 0 && !ride.contraption.visualsValid()) ride.spawn();
             steer(ride);
+            runMachines(ride);
+        }
+    }
+
+    /**
+     * Turns the machines riding a cart: windmills in the wind, mechanical
+     * bearings with the cart's wheels; drills and saws work on whatever the
+     * cart runs into, holding it still until they're through.
+     */
+    private void runMachines(Ride ride) {
+        List<CarriedMachine> machines = ride.contraption.machines();
+        if (machines.isEmpty()) return;
+        Minecart cart = ride.cart;
+        Vector v = cart.getVelocity();
+        double speed = Math.hypot(v.getX(), v.getZ());
+        boolean moving = speed > 0.01 || ride.held != null;
+        double forward = v.getX() * ride.hx + v.getZ() * ride.hz;
+        Location at = cart.getLocation();
+        Player owner = ride.owner == null ? null : Bukkit.getPlayer(ride.owner);
+        CarriedMachine.Frame frame = ride.contraption.machineFrame(ride.yaw);
+        boolean working = false;
+        for (CarriedMachine m : machines) {
+            switch (m.type) {
+                case WINDMILL -> m.rpm = m.sub == null ? 0
+                        : Windmill.windRpm(m.sub.sailCount(), at.getY(), cart.getWorld().hasStorm())
+                        * Windmill.spinSign(m.facing, m.reverse);
+                // Geared to the wheels: a quarter turn per block travelled, up to 24 RPM.
+                case MECHANICAL_BEARING -> m.rpm = m.sub == null ? 0 : Math.copySign(Math.min(24, speed * 20 * 15), forward);
+                default -> {
+                    if (moving) working |= m.work(manager, at, frame, owner, ride.owner == null, ticks);
+                    else m.stop();
+                    m.rpm = moving ? 48 : 0;
+                }
+            }
+        }
+        ride.contraption.tickMachines(ride.yaw);
+        if (working) {
+            if (ride.held == null) ride.held = v.clone();
+            cart.setVelocity(new Vector());
+        } else if (ride.held != null) {
+            cart.setVelocity(ride.held);
+            ride.held = null;
         }
     }
 
@@ -224,6 +279,7 @@ public final class CartContraptions implements Listener {
         pdc.set(YAW, PersistentDataType.DOUBLE, ride.yaw);
         pdc.set(HEADING, PersistentDataType.STRING, ride.hx + "," + ride.hz);
         pdc.set(LIFT, PersistentDataType.FLOAT, ride.lift);
+        if (ride.owner != null) pdc.set(OWNER, PersistentDataType.STRING, ride.owner.toString());
     }
 
     private Ride load(Minecart cart) {
@@ -233,6 +289,13 @@ public final class CartContraptions implements Listener {
         double yaw = pdc.getOrDefault(YAW, PersistentDataType.DOUBLE, 0.0);
         String[] h = pdc.getOrDefault(HEADING, PersistentDataType.STRING, "0,1").split(",");
         float lift = pdc.getOrDefault(LIFT, PersistentDataType.FLOAT, 0f);
+        UUID owner = null;
+        try {
+            String o = pdc.get(OWNER, PersistentDataType.STRING);
+            if (o != null) owner = UUID.fromString(o);
+        } catch (IllegalArgumentException ignored) {
+            // no owner: its drills stay idle
+        }
         double hx = 0;
         double hz = 1;
         try {
@@ -241,7 +304,7 @@ public final class CartContraptions implements Listener {
         } catch (RuntimeException ignored) {
             // keep the default heading
         }
-        return new Ride(cart, Contraption.deserialize(Axis.Y, lines), yaw, hx, hz, lift);
+        return new Ride(cart, Contraption.deserialize(Axis.Y, lines), yaw, hx, hz, lift, owner);
     }
 
     private void track(Minecart cart) {

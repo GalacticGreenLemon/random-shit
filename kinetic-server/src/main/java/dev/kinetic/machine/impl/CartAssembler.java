@@ -8,7 +8,6 @@ import dev.kinetic.machine.MachineType;
 import dev.kinetic.util.Pos;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -85,7 +84,7 @@ public class CartAssembler extends Machine {
             if (powered && !loaded) {
                 Long last = tried.get(cart.getUniqueId());
                 if (last != null && tick - last < 40) continue;
-                String error = carts().assemble(cart, rail, owner == null ? null : Bukkit.getPlayer(owner));
+                String error = carts().assemble(cart, rail, owner);
                 if (error == null) {
                     world().playSound(rail.getLocation().add(0.5, 1, 0.5), Sound.BLOCK_PISTON_EXTEND, 0.7f, 1.2f);
                     world().spawnParticle(Particle.CLOUD, rail.getLocation().add(0.5, 1, 0.5), 6, 0.4, 0.3, 0.4, 0.01);

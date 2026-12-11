@@ -196,6 +196,22 @@ public abstract class Machine {
         return true;
     }
 
+    /**
+     * This machine's parts, made but not spawned, for drawing it somewhere
+     * other than its block (a minecart carrying it). Only for unregistered machines.
+     */
+    public List<DisplayPart> partsForDrawing() {
+        parts.clear();
+        createParts();
+        List<DisplayPart> out = new ArrayList<>(parts);
+        parts.clear();
+        return out;
+    }
+
+    public Vector3f spinAxisVector() {
+        return spinAxis();
+    }
+
     protected Vector3f spinAxis() {
         return Orient.axisVector(axis);
     }

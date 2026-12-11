@@ -69,15 +69,33 @@ public class Windmill extends Bearing {
     }
 
     private double computeSpeed() {
-        if (contraption == null || sails < MIN_SAILS) return 0;
+        if (contraption == null) return 0;
+        return windRpm(sails, pos.y(), world().hasStorm()) * spinSign(facing, reverse);
+    }
+
+    /** How fast the wind turns this many sails at height {@code y} (RPM, unsigned), or 0 with too few. */
+    public static double windRpm(int sails, double y, boolean storm) {
+        if (sails < MIN_SAILS) return 0;
         double rpm = sails / 4.0;
         // Up to half again as fast 128 blocks above sea level, and in storms.
-        rpm *= 1 + Math.max(0, Math.min(0.5, (pos.y() - 64) / 256.0));
-        if (world().hasStorm()) rpm *= 1.5;
-        rpm = Math.max(1, Math.min(24, Math.round(rpm)));
-        // "Clockwise" as seen from the front.
-        double sign = -Orient.sign(facing) * (reverse ? -1 : 1);
-        return rpm * sign;
+        rpm *= 1 + Math.max(0, Math.min(0.5, (y - 64) / 256.0));
+        if (storm) rpm *= 1.5;
+        return Math.max(1, Math.min(24, Math.round(rpm)));
+    }
+
+    /** "Clockwise" as seen from the front, unless reversed. */
+    public static int spinSign(org.bukkit.block.BlockFace facing, boolean reverse) {
+        return -Orient.sign(facing) * (reverse ? -1 : 1);
+    }
+
+    public boolean reversed() {
+        return reverse;
+    }
+
+    public void setReversed(boolean reverse) {
+        this.reverse = reverse;
+        recompute();
+        manager.markChunkDirty(pos);
     }
 
     @Override

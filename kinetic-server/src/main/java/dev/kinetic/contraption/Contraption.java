@@ -3,7 +3,10 @@ package dev.kinetic.contraption;
 import dev.kinetic.item.KItem;
 import dev.kinetic.machine.MachineManager;
 import dev.kinetic.machine.MachineType;
+import dev.kinetic.machine.Machine;
+import dev.kinetic.machine.impl.Bearing;
 import dev.kinetic.machine.impl.Sail;
+import dev.kinetic.machine.impl.Windmill;
 import dev.kinetic.util.Orient;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.DyedItemColor;
@@ -67,6 +70,8 @@ public final class Contraption {
 
     private final Axis axis;
     private final List<Piece> pieces;
+    /** Machines riding along (only on minecarts). */
+    private final List<CarriedMachine> machines;
     private final List<Display> displays = new ArrayList<>();
     /** The point offsets turn around, in block units from the anchor block's corner. */
     private final Vector3f pivot = new Vector3f(0.5f);
@@ -74,8 +79,21 @@ public final class Contraption {
     private final Vector3f shift = new Vector3f();
 
     private Contraption(Axis axis, List<Piece> pieces) {
+        this(axis, pieces, new ArrayList<>());
+    }
+
+    private Contraption(Axis axis, List<Piece> pieces, List<CarriedMachine> machines) {
         this.axis = axis;
         this.pieces = pieces;
+        this.machines = machines;
+    }
+
+    public List<CarriedMachine> machines() {
+        return Collections.unmodifiableList(machines);
+    }
+
+    public Axis axis() {
+        return axis;
     }
 
     public List<Piece> pieces() {
@@ -83,7 +101,9 @@ public final class Contraption {
     }
 
     public int size() {
-        return pieces.size();
+        int n = pieces.size();
+        for (CarriedMachine m : machines) n += 1 + (m.sub == null ? 0 : m.sub.size());
+        return n;
     }
 
     /**
@@ -109,11 +129,14 @@ public final class Contraption {
 
     // ---------------------------------------------------------------- assembly
 
-    /** Whether a block can be part of a contraption. */
-    private static boolean movable(MachineManager manager, Block b) {
+    /** Whether a block can be part of a contraption (and machines too, on a minecart). */
+    private static boolean movable(MachineManager manager, Block b, boolean machinesToo) {
         Material m = b.getType();
         if (m.isAir() || b.isLiquid() || b.isReplaceable()) return false;
-        if (MachineType.Shape.isMachineBlock(m)) return manager.at(b) instanceof Sail;
+        if (MachineType.Shape.isMachineBlock(m)) {
+            Machine machine = manager.at(b);
+            return machine instanceof Sail || machinesToo && machine != null && CarriedMachine.CARRIABLE.contains(machine.type());
+        }
         if (m.getHardness() < 0) return false; // bedrock, barriers, portals, command blocks
         // Chests, signs, banners...: their contents and text would be lost.
         return !(b.getState(false) instanceof TileState);
@@ -125,8 +148,18 @@ public final class Contraption {
      * takes them out of the world.
      */
     public static Result assemble(MachineManager manager, Block bearing, BlockFace facing, int maxBlocks, Player player) {
+        return assemble(manager, bearing, facing, maxBlocks, player, false);
+    }
+
+    /**
+     * Like {@link #assemble(MachineManager, Block, BlockFace, int, Player)};
+     * with {@code machinesToo}, bearings (and the builds turning on them),
+     * drills and saws come along as well (for minecarts).
+     */
+    public static Result assemble(MachineManager manager, Block bearing, BlockFace facing, int maxBlocks, Player player,
+                                  boolean machinesToo) {
         Block start = bearing.getRelative(facing);
-        if (!movable(manager, start)) return Result.fail("Build something on the front of the bearing first");
+        if (!movable(manager, start, machinesToo)) return Result.fail("Build something on the front of the bearing first");
         World world = bearing.getWorld();
         List<Block> found = new ArrayList<>();
         Set<Block> seen = new HashSet<>();
@@ -149,7 +182,7 @@ public final class Contraption {
                     return Result.fail("It reaches into an unloaded area");
                 }
                 Block n = world.getBlockAt(nx, ny, nz);
-                if (seen.add(n) && movable(manager, n)) queue.add(n);
+                if (seen.add(n) && movable(manager, n, machinesToo)) queue.add(n);
             }
         }
         if (player != null) {
@@ -160,19 +193,31 @@ public final class Contraption {
             }
         }
         List<Piece> pieces = new ArrayList<>(found.size());
+        List<CarriedMachine> machines = new ArrayList<>();
         for (Block b : found) {
             Vector3i offset = new Vector3i(b.getX() - bearing.getX(), b.getY() - bearing.getY(), b.getZ() - bearing.getZ());
-            if (manager.at(b) instanceof Sail sail) {
+            Machine machine = manager.at(b);
+            if (machine instanceof Sail sail) {
                 pieces.add(new Piece(offset, null, sail.facing(), sail.color()));
                 manager.remove(sail);
                 manager.markChunkDirty(sail.pos());
+            } else if (machine != null) {
+                // A bearing keeps its assembled build (already out of the world)
+                // turning; removing it here only takes its displays away.
+                Contraption sub = machine instanceof Bearing bearingMachine ? bearingMachine.contraption() : null;
+                double angle = machine instanceof Bearing bearingMachine ? bearingMachine.rot() : 0;
+                boolean reverse = machine instanceof Windmill windmill && windmill.reversed();
+                if (!(machine instanceof Bearing)) machine.onRemoved();
+                machines.add(new CarriedMachine(offset, machine.type(), machine.facing(), sub, reverse, angle));
+                manager.remove(machine);
+                manager.markChunkDirty(machine.pos());
             } else {
                 pieces.add(new Piece(offset, b.getBlockData()));
             }
         }
         // Without physics, so torches and the like don't pop off on the way out.
         for (Block b : found) b.setType(Material.AIR, false);
-        return new Result(new Contraption(Orient.axisOf(facing), pieces), null);
+        return new Result(new Contraption(Orient.axisOf(facing), pieces, machines), null);
     }
 
     /**
@@ -208,12 +253,73 @@ public final class Contraption {
                 }
             }
         }
+        for (CarriedMachine m : machines) placeBack(manager, m, bearing, quarters);
+    }
+
+    /** Puts a carried machine back (turned with the rest), with a bearing's build still turning on it. */
+    private void placeBack(MachineManager manager, CarriedMachine m, Block anchor, int quarters) {
+        World world = anchor.getWorld();
+        Vector3i o = BlockRotation.rotate(m.offset, axis, quarters);
+        int y = anchor.getY() + o.y;
+        Block target = world.getBlockAt(anchor.getX() + o.x, Math.max(world.getMinHeight(), Math.min(world.getMaxHeight() - 1, y)), anchor.getZ() + o.z);
+        boolean free = y >= world.getMinHeight() && y < world.getMaxHeight()
+                && (target.getType().isAir() || target.isReplaceable())
+                && !MachineType.Shape.isMachineBlock(target.getType());
+        if (!free) {
+            m.drop(target.getLocation().add(0.5, 0.5, 0.5));
+            return;
+        }
+        BlockFace facing = BlockRotation.rotate(m.facing, axis, quarters);
+        Machine placed = manager.place(m.type, target, facing, null, null, x -> x.setFacing(facing));
+        if (placed instanceof Windmill windmill) windmill.setReversed(m.reverse);
+        if (placed instanceof Bearing bearingMachine && m.sub != null) {
+            // Its build turns around the bearing's axis; turned a quarter or
+            // more along with the cart, that axis may now point the other way.
+            Vector3f a = Orient.axisVector(m.sub.axis);
+            Vector3i turned = BlockRotation.rotate(new Vector3i((int) a.x, (int) a.y, (int) a.z), axis, quarters);
+            int sign = turned.x + turned.y + turned.z;
+            bearingMachine.attach(m.sub.rotated(axis, quarters), m.angle * sign);
+        }
+    }
+
+    /** A copy turned by whole quarter turns around {@code around} (its own turning axis turns too). */
+    Contraption rotated(Axis around, int quarters) {
+        List<Piece> turned = new ArrayList<>(pieces.size());
+        for (Piece p : pieces) {
+            Vector3i o = BlockRotation.rotate(p.offset(), around, quarters);
+            if (p.isSail()) turned.add(new Piece(o, null, BlockRotation.rotate(p.sail(), around, quarters), p.color()));
+            else turned.add(new Piece(o, BlockRotation.rotate(p.data(), around, quarters)));
+        }
+        Vector3f a = Orient.axisVector(axis);
+        Vector3i v = BlockRotation.rotate(new Vector3i((int) a.x, (int) a.y, (int) a.z), around, quarters);
+        Axis newAxis = v.x != 0 ? Axis.X : v.y != 0 ? Axis.Y : Axis.Z;
+        return new Contraption(newAxis, turned);
+    }
+
+    /** Drops every block (and machine) as items at {@code at}. */
+    void dropAll(Location at) {
+        World world = at.getWorld();
+        for (Piece p : pieces) {
+            if (p.isSail()) {
+                ItemStack item = KItem.SAIL.stack();
+                if (p.color() != null) item.setData(DataComponentTypes.DYED_COLOR, DyedItemColor.dyedItemColor(p.color()));
+                world.dropItemNaturally(at, item);
+                continue;
+            }
+            Material item = p.data().getPlacementMaterial();
+            if (item.isItem() && !item.isAir()) world.dropItemNaturally(at, new ItemStack(item));
+        }
+        for (CarriedMachine m : machines) m.drop(at);
     }
 
     // ---------------------------------------------------------------- visuals
 
     private Transformation transformation(Piece p, double angle) {
-        Quaternionf q = new Quaternionf().fromAxisAngleDeg(Orient.axisVector(axis), (float) angle);
+        return transformation(p, new Quaternionf().fromAxisAngleDeg(Orient.axisVector(axis), (float) angle), shift);
+    }
+
+    /** Where a piece is drawn with the whole build turned by {@code q} around the pivot, then moved by {@code shift}. */
+    private Transformation transformation(Piece p, Quaternionf q, Vector3f shift) {
         if (p.isSail()) {
             // An item display draws its model around its origin, turned 180
             // degrees around Y (undone on the right, as for machine parts).
@@ -232,12 +338,31 @@ public final class Contraption {
         spawn(pivot, null, angle);
     }
 
-    /** Spawns the displays as passengers of {@code vehicle}, so the client moves them with it. */
-    public void spawnRiding(org.bukkit.entity.Entity vehicle, double angle) {
-        spawn(vehicle.getLocation(), vehicle, angle);
+    /**
+     * Spawns the displays as passengers of {@code vehicle}, so the client moves
+     * them with it, along with any machines riding too.
+     */
+    public void spawnRiding(MachineManager manager, org.bukkit.entity.Entity vehicle, double angle) {
+        spawn(vehicle.getLocation(), vehicle, new Quaternionf().fromAxisAngleDeg(Orient.axisVector(axis), (float) angle), shift);
+        CarriedMachine.Frame frame = frame(angle);
+        for (CarriedMachine m : machines) m.spawn(manager, vehicle, frame);
+    }
+
+    /** Spawns the displays riding {@code vehicle}, turned by {@code q} and moved by {@code shift} (a build on a carried bearing). */
+    void spawnRiding(org.bukkit.entity.Entity vehicle, Quaternionf q, Vector3f shift) {
+        spawn(vehicle.getLocation(), vehicle, q, shift);
+    }
+
+    private CarriedMachine.Frame frame(double angle) {
+        return new CarriedMachine.Frame(new Quaternionf().fromAxisAngleDeg(Orient.axisVector(axis), (float) angle),
+                new Vector3f(pivot), new Vector3f(shift));
     }
 
     private void spawn(Location pivot, org.bukkit.entity.Entity vehicle, double angle) {
+        spawn(pivot, vehicle, new Quaternionf().fromAxisAngleDeg(Orient.axisVector(axis), (float) angle), shift);
+    }
+
+    private void spawn(Location pivot, org.bukkit.entity.Entity vehicle, Quaternionf q, Vector3f shift) {
         despawn();
         for (Piece p : pieces) {
             Display d;
@@ -245,12 +370,12 @@ public final class Contraption {
                 d = pivot.getWorld().spawn(pivot, ItemDisplay.class, e -> {
                     e.setItemStack(KItem.modelStack(Sail.PANEL_MODEL, p.color()));
                     e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-                    setup(e, p, angle);
+                    setup(e, transformation(p, q, shift));
                 });
             } else {
                 d = pivot.getWorld().spawn(pivot, BlockDisplay.class, e -> {
                     e.setBlock(p.data());
-                    setup(e, p, angle);
+                    setup(e, transformation(p, q, shift));
                 });
             }
             if (vehicle != null) vehicle.addPassenger(d);
@@ -258,35 +383,57 @@ public final class Contraption {
         }
     }
 
-    private void setup(Display e, Piece p, double angle) {
+    private void setup(Display e, Transformation t) {
         e.setPersistent(false);
         e.setBillboard(Display.Billboard.FIXED);
         e.setShadowRadius(0);
         e.setViewRange(4f);
         e.addScoreboardTag(MachineManager.PART_TAG);
-        e.setTransformation(transformation(p, angle));
+        e.setTransformation(t);
     }
 
-    /** Turns every block to {@code angle} degrees, animated over {@code ticks}. */
+    /** Turns every block (and carried machine) to {@code angle} degrees, animated over {@code ticks}. */
     public void rotate(double angle, int ticks) {
+        moveTo(new Quaternionf().fromAxisAngleDeg(Orient.axisVector(axis), (float) angle), shift, ticks);
+        if (machines.isEmpty()) return;
+        CarriedMachine.Frame frame = frame(angle);
+        for (CarriedMachine m : machines) m.pushAhead(frame, ticks);
+    }
+
+    /** Sends every block display a new turn and offset, animated over {@code ticks}. */
+    void moveTo(Quaternionf q, Vector3f shift, int ticks) {
         for (int i = 0; i < displays.size(); i++) {
             Display d = displays.get(i);
             if (!d.isValid()) continue;
             d.setInterpolationDelay(0);
             d.setInterpolationDuration(ticks);
-            d.setTransformation(transformation(pieces.get(i), angle));
+            d.setTransformation(transformation(pieces.get(i), q, shift));
         }
+    }
+
+    /** One tick for the carried machines: they turn at their speed, the build turned to {@code angle}. */
+    public void tickMachines(double angle) {
+        if (machines.isEmpty()) return;
+        CarriedMachine.Frame frame = frame(angle);
+        for (CarriedMachine m : machines) m.tick(frame);
+    }
+
+    /** Where the carried machines are, for drills and saws to find what's in front of them. */
+    public CarriedMachine.Frame machineFrame(double angle) {
+        return frame(angle);
     }
 
     public boolean visualsValid() {
         if (displays.size() != pieces.size()) return false;
         for (Display d : displays) if (!d.isValid()) return false;
+        for (CarriedMachine m : machines) if (!m.visualsValid()) return false;
         return true;
     }
 
     public void despawn() {
         for (Display d : displays) d.remove();
         displays.clear();
+        for (CarriedMachine m : machines) m.despawn();
     }
 
     // ------------------------------------------------------------ persistence
@@ -300,12 +447,16 @@ public final class Contraption {
                     : p.data().getAsString();
             out.add(p.offset().x + "," + p.offset().y + "," + p.offset().z + ";" + what);
         }
+        for (CarriedMachine m : machines) m.serialize(out);
         return out;
     }
 
     public static Contraption deserialize(Axis axis, List<String> lines) {
         List<Piece> pieces = new ArrayList<>(lines.size());
-        for (String line : lines) {
+        List<CarriedMachine> machines = new ArrayList<>();
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i);
+            if (line.startsWith(">")) continue; // a carried bearing's build, read with the bearing
             int semi = line.indexOf(';');
             if (semi < 0) continue;
             String[] xyz = line.substring(0, semi).split(",");
@@ -313,6 +464,21 @@ public final class Contraption {
             try {
                 Vector3i offset = new Vector3i(Integer.parseInt(xyz[0]), Integer.parseInt(xyz[1]), Integer.parseInt(xyz[2]));
                 String what = line.substring(semi + 1);
+                if (what.startsWith("machine:")) {
+                    // machine:TYPE:FACING:reverse:angle, then its build as >-lines.
+                    String[] parts = what.split(":");
+                    MachineType type = MachineType.valueOf(parts[1]);
+                    BlockFace facing = CarriedMachine.facingOf(parts[2]);
+                    boolean reverse = parts.length > 3 && Boolean.parseBoolean(parts[3]);
+                    double angle = parts.length > 4 ? Double.parseDouble(parts[4]) : 0;
+                    List<String> subLines = new ArrayList<>();
+                    for (int j = i + 1; j < lines.size() && lines.get(j).startsWith(">"); j++) subLines.add(lines.get(j).substring(1));
+                    Contraption sub = subLines.isEmpty() ? null : deserialize(Orient.axisOf(facing), subLines);
+                    if (CarriedMachine.CARRIABLE.contains(type)) {
+                        machines.add(new CarriedMachine(offset, type, facing, sub, reverse, angle));
+                    }
+                    continue;
+                }
                 if (what.startsWith("sail:")) {
                     String[] parts = what.split(":");
                     Color color = parts.length > 2 && !parts[2].equals("-") ? Color.fromRGB(Integer.parseInt(parts[2])) : null;
@@ -324,6 +490,6 @@ public final class Contraption {
                 // A block that no longer exists in this version: skip it.
             }
         }
-        return new Contraption(axis, pieces);
+        return new Contraption(axis, pieces, machines);
     }
 }

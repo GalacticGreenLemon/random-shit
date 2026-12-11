@@ -116,19 +116,24 @@ public class Saw extends Machine implements ItemAcceptor {
 
     // ------------------------------------------------------------- cutting
 
-    private static boolean stalk(Material m) {
+    static boolean stalk(Material m) {
         return m == Material.BAMBOO || m == Material.SUGAR_CANE || m == Material.CACTUS || m == Material.KELP_PLANT
                 || m == Material.KELP;
     }
 
     private boolean cuttable(Block b) {
-        Material m = b.getType();
         if (manager.at(b) != null) return false;
+        return cuttable(b.getType());
+    }
+
+    /** Whether a saw cuts this: wood, stalks, melons, pumpkins. */
+    public static boolean cuttable(Material m) {
         return Tag.LOGS.isTagged(m) || stalk(m) || m == Material.MELON || m == Material.PUMPKIN
                 || m == Material.MUSHROOM_STEM || Tag.WART_BLOCKS.isTagged(m);
     }
 
-    private void cut(Block b) {
+    /** Cuts {@code b}: a whole natural tree, a whole stalk, or just the block. */
+    public static void cut(Block b) {
         Material m = b.getType();
         if (stalk(m)) {
             // From the top down, so nothing pops off as an item first.
@@ -154,7 +159,7 @@ public class Saw extends Machine implements ItemAcceptor {
      * tree (they touch natural leaves); null for a single cut otherwise, so
      * log cabins don't come down.
      */
-    private List<Block> tree(Block start) {
+    private static List<Block> tree(Block start) {
         Material kind = start.getType();
         List<Block> logs = new ArrayList<>();
         Set<Block> seen = new HashSet<>();

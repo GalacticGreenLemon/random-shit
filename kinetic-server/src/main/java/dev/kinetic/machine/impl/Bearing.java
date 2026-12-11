@@ -44,6 +44,27 @@ public abstract class Bearing extends Machine {
         return contraption != null;
     }
 
+    /** The assembled build, or null. */
+    public Contraption contraption() {
+        return contraption;
+    }
+
+    public double rot() {
+        return rot;
+    }
+
+    /** Takes an already-assembled build (one a minecart brought) and keeps it turning. */
+    public void attach(Contraption c, double angle) {
+        if (contraption != null) disassemble();
+        contraption = c;
+        rot = angle;
+        c.spawn(center(), rot);
+        applySpin(rot, 0);
+        onAssemblyChanged();
+        manager.markDirty(this);
+        manager.markChunkDirty(pos);
+    }
+
     @Override
     public boolean hasShaftFace(BlockFace face) {
         return face == facing.getOppositeFace();

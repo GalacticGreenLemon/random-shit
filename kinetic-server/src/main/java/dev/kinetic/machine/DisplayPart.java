@@ -121,6 +121,20 @@ public final class DisplayPart {
         push(transformation(lastAngle, axis), ticks);
     }
 
+    /** The transformation this part has at {@code angle} (for drawing it somewhere else, like on a minecart). */
+    public Transformation transformationAt(double angle, Vector3f axis) {
+        return transformation((float) (angle * spinRatio), spins ? axis : null);
+    }
+
+    /** The item stack the part's display shows. */
+    public ItemStack displayStack() {
+        return shown != null ? shown : KItem.modelStack(model, tint);
+    }
+
+    public boolean showsItem() {
+        return shown != null;
+    }
+
     private void push(Transformation t, int ticks) {
         entity.setInterpolationDelay(0);
         entity.setInterpolationDuration(ticks);
