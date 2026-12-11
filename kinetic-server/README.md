@@ -7,7 +7,7 @@ small resource pack on join, the same way big minigame servers do it.
 
 Built for **Paper 26.4** (Java 25).
 
-![Model previews](docs/models-preview.png)
+![Machines in a vanilla 26.4 client](docs/in-game.png)
 
 ## How it fakes being a mod
 
@@ -15,21 +15,38 @@ Built for **Paper 26.4** (Java 25).
 | --- | --- |
 | Custom blocks | A **barrier** block for collision, plus one or more **item display** entities that draw the machine. |
 | Custom models and textures | Every item is a vanilla clock with an `item_model` component pointing into the resource pack. |
+| Creative tab | Creative tabs are built into the client, so `/kinetic menu` opens a chest with every item instead. |
 | Spinning parts | The server sends a target rotation to the display entity and the client interpolates towards it, so the spin is smooth without a packet every frame. |
-| "Download the mod" | The plugin zips its own resource pack and serves it from a small built-in web server. Players get the normal "this server uses a resource pack" prompt. |
+| "Download the mod" | The plugin zips its own resource pack and serves it **on the game port**: a connection that starts with an HTTP request gets the zip, everything else goes to Minecraft as usual. Players get the normal "this server uses a resource pack" prompt. |
 | Breaking blocks | Survival players can't break barriers, so mining is simulated: the server plays the crack animation and pops the machine off. |
 | Saving | Machine data is stored in the chunk's persistent data. The display entities aren't saved; they're rebuilt when the chunk loads. |
 
 ## Install
 
 1. Drop `KineticServer-0.1.0.jar` into `plugins/`. A prebuilt copy is in [`dist/`](dist/).
-2. Open TCP port **8163** the same way you opened the game port (it serves the resource pack).
-3. Restart. Players get the pack when they join.
+2. Restart. Players get the pack when they join. Nothing else to open or upload: the pack
+   is downloaded from the same address and port players join with.
 
-If your host won't let you open another port, set `resource-pack.mode: external`, upload
-`plugins/KineticServer/kinetic-pack.zip` somewhere with a direct download link, and put that
-link in `external-url`. If you already run a server resource pack, merge the zip's
-`assets/kinetic` folder into yours and set `mode: off`.
+In creative, `/kinetic menu` gives you the items (click for one, shift-click for a stack).
+In survival, craft them; the recipes are in the recipe book.
+
+### If machines show up as purple and black cubes
+
+That means the player's game didn't get the resource pack. The console says why, e.g.
+`Steve could not download the resource pack from http://...`.
+
+- **Players join through Velocity/BungeeCord or a tunnel:** the address they type leads to
+  the proxy, not to this server. Set `resource-pack.public-address` to an address that
+  reaches this server directly, or use `mode: external`.
+- **The player turned server packs off:** Multiplayer, select the server, Edit, set
+  "Server Resource Packs" to Enabled.
+- `/kinetic pack` re-sends the pack; `/kinetic pack status` (admins) shows the URL each
+  player was sent.
+
+Other options in `config.yml`: `mode: separate-port` serves the pack on its own port (8163)
+instead; `mode: external` uses a link you host yourself (upload
+`plugins/KineticServer/kinetic-pack.zip`); if you already run a server resource pack, merge
+the zip's `assets/kinetic` folder into yours and set `mode: off`.
 
 ## Kinetics in 30 seconds
 
@@ -90,10 +107,11 @@ Sheets only come from the Power Press, so a press comes before drills and fans.
 
 | Command | Permission |
 | --- | --- |
+| `/kinetic menu` (item menu; taking items needs creative or admin) | everyone |
 | `/kinetic list`, `/kinetic pack` (re-send the pack) | everyone |
 | `/kinetic give <item\|all> [amount] [player]` | `kinetic.admin` |
 | `/kinetic place <machine> <x> <y> <z> [facing/axis]` | `kinetic.admin` |
-| `/kinetic info [x y z]`, `/kinetic stats` | `kinetic.admin` |
+| `/kinetic info [x y z]`, `/kinetic stats`, `/kinetic pack status` | `kinetic.admin` |
 
 ## Building
 
@@ -108,20 +126,26 @@ Needs JDK 25. The jar lands in `target/`. The resource pack lives in
 python3 tools/generate_pack.py
 ```
 
-`tools/preview_models.py <client.jar> out.png` renders the rough previews above.
+`tools/preview_models.py <client.jar> out.png` renders rough flat-shaded previews of the
+models without starting the game (see [`docs/models-preview.png`](docs/models-preview.png)).
 
 ## What's been tested
 
 On a real Paper 26.4 server, driven from the console:
 
-- the plugin loads, builds the pack and serves it with a matching SHA-1
+- the plugin loads, builds the pack and serves it on the game port with a matching SHA-1,
+  while server-list pings and logins on that port keep working
 - speed propagation through shafts, gearboxes, cogs and large cogs
 - mill grinding, drill mining, fan smelting and washing, the press stamping items on a moving
   conveyor, and the conveyor delivering into a chest
 - jam detection, stress numbers, and machines surviving a restart
 
-Not yet tested with a real game client: how the models and animations look in game, the pack
-prompt, and hand interactions (placing, mining, wrench, crank, pick-block).
+With a vanilla 26.4 client joining that server:
+
+- the pack downloads and loads; every machine and item icon renders with its textures
+- `/kinetic menu`: shift-click gives a stack, click builds up a stack on the cursor
+- placing machines by right-clicking, and mining them in survival (crack animation, drop)
+- turning the hand crank, the wrench's speed/stress readout, and pick-block in creative
 
 ## Ideas for next
 

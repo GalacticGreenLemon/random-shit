@@ -1,22 +1,27 @@
 # KineticServer configuration
+config-version: 2
 
 resource-pack:
-  # self-host: the plugin serves the pack itself on the port below (default).
+  # auto:      serve the pack on the game port, so players download it from
+  #            the same address they join with. Nothing to open or upload.
+  #            Falls back to separate-port if that isn't possible (default).
+  # same-port: like auto, but never fall back.
+  # separate-port: serve on its own port (below). That port must be opened.
   # external:  you upload plugins/KineticServer/kinetic-pack.zip somewhere and set external-url.
   # off:       don't send a pack (e.g. you merged it into your own server pack).
-  mode: self-host
+  mode: auto
 
-  # Port for the built-in pack web server. Players must be able to reach it,
-  # so open/forward it the same way as the game port.
+  # Only for separate-port.
   port: 8163
   bind-address: 0.0.0.0
 
   # Address players download the pack from.
-  # "auto" uses whatever address the player typed to join, which works for
-  # LAN and most hosts. Set it explicitly if you're behind a proxy or tunnel.
+  # "auto" reuses the address (and port) the player typed to join.
+  # Set it if players join through a proxy (Velocity, BungeeCord) or a tunnel:
+  # "play.example.com" or "play.example.com:25565".
   public-address: auto
 
-  # Only for mode: external
+  # Only for external.
   external-url: ""
   # SHA-1 of the hosted zip; leave empty to skip the check.
   external-sha1: ""

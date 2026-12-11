@@ -6,10 +6,12 @@ import dev.kinetic.item.Recipes;
 import dev.kinetic.listener.ChunkListener;
 import dev.kinetic.listener.CraftGuard;
 import dev.kinetic.listener.DigListener;
+import dev.kinetic.listener.ItemMenu;
 import dev.kinetic.listener.MachineListener;
 import dev.kinetic.listener.WrenchHud;
 import dev.kinetic.machine.MachineManager;
 import dev.kinetic.pack.PackServer;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -18,7 +20,13 @@ import org.bukkit.event.world.WorldSaveEvent;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class KineticPlugin extends JavaPlugin implements Listener {
     private MachineManager machines;
@@ -27,6 +35,7 @@ public final class KineticPlugin extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        migrateConfig();
         Processing.init();
         Recipes.register(this);
 
@@ -41,6 +50,7 @@ public final class KineticPlugin extends JavaPlugin implements Listener {
         pm.registerEvents(dig, this);
         pm.registerEvents(new ChunkListener(this, machines), this);
         pm.registerEvents(new CraftGuard(), this);
+        pm.registerEvents(new ItemMenu(), this);
         pm.registerEvents(pack, this);
         pm.registerEvents(this, this);
 
@@ -63,6 +73,40 @@ public final class KineticPlugin extends JavaPlugin implements Listener {
         if (machines != null) machines.shutdown();
         if (pack != null) pack.stop();
         Recipes.unregister();
+    }
+
+    /**
+     * Version 1 configs default to serving the pack on a second port, which
+     * most hosts don't open. Rewrite them with the current file (and its
+     * comments), carrying over anything the owner changed.
+     */
+    private void migrateConfig() {
+        FileConfiguration old = getConfig();
+        if (old.getInt("config-version", 1) >= 2) return;
+        File file = new File(getDataFolder(), "config.yml");
+        File backup = new File(getDataFolder(), "config-v1.yml");
+        try {
+            Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            getLogger().warning("Could not back up config.yml before updating it: " + e);
+            return;
+        }
+        Map<String, Object> carried = new LinkedHashMap<>();
+        for (String key : old.getKeys(true)) {
+            if (old.isConfigurationSection(key)) continue;
+            carried.put(key, old.get(key));
+        }
+        saveResource("config.yml", true);
+        reloadConfig();
+        FileConfiguration fresh = getConfig();
+        for (Map.Entry<String, Object> e : carried.entrySet()) {
+            if (e.getKey().equals("config-version")) continue;
+            if (e.getKey().equals("resource-pack.mode") && "self-host".equals(e.getValue())) continue; // the old default
+            if (fresh.contains(e.getKey())) fresh.set(e.getKey(), e.getValue());
+        }
+        saveConfig();
+        getLogger().info("Updated config.yml to version 2 (old copy saved as config-v1.yml). "
+                + "The resource pack is now served on the game port; port 8163 no longer needs to be open.");
     }
 
     @EventHandler

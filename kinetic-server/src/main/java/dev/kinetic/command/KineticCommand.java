@@ -2,6 +2,7 @@ package dev.kinetic.command;
 
 import dev.kinetic.KineticPlugin;
 import dev.kinetic.item.KItem;
+import dev.kinetic.listener.ItemMenu;
 import dev.kinetic.listener.WrenchHud;
 import dev.kinetic.machine.Machine;
 import dev.kinetic.machine.MachineType;
@@ -25,7 +26,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 
-/** /kinetic give | list | pack | stats */
+/** /kinetic menu | list | pack | give | place | info | stats */
 public final class KineticCommand implements BasicCommand {
     private final KineticPlugin plugin;
 
@@ -39,6 +40,7 @@ public final class KineticCommand implements BasicCommand {
         String sub = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
         switch (sub) {
             case "give" -> give(sender, args);
+            case "menu", "items" -> menu(source);
             case "list" -> list(sender);
             case "pack" -> pack(sender, args);
             case "place" -> place(sender, args);
@@ -60,6 +62,7 @@ public final class KineticCommand implements BasicCommand {
 
     private void help(CommandSender sender) {
         sender.sendMessage(Text.prefix().append(Component.text("Commands:")));
+        sender.sendMessage(Component.text(" /kinetic menu", NamedTextColor.YELLOW).append(Text.info(" - item menu (take items in creative)")));
         sender.sendMessage(Component.text(" /kinetic list", NamedTextColor.YELLOW).append(Text.info(" - every Kinetic item")));
         sender.sendMessage(Component.text(" /kinetic pack", NamedTextColor.YELLOW).append(Text.info(" - re-send the resource pack")));
         if (sender.hasPermission("kinetic.admin")) {
@@ -67,6 +70,7 @@ public final class KineticCommand implements BasicCommand {
             sender.sendMessage(Component.text(" /kinetic place <machine> <x> <y> <z> [orientation]", NamedTextColor.YELLOW));
             sender.sendMessage(Component.text(" /kinetic info [x y z]", NamedTextColor.YELLOW));
             sender.sendMessage(Component.text(" /kinetic stats", NamedTextColor.YELLOW));
+            sender.sendMessage(Component.text(" /kinetic pack status | <player>", NamedTextColor.YELLOW));
         }
         sender.sendMessage(Text.info("Recipes are in the recipe book. Hold a Wrench and look at a machine to see its speed and stress."));
     }
@@ -141,7 +145,26 @@ public final class KineticCommand implements BasicCommand {
         }
     }
 
+    private void menu(CommandSourceStack source) {
+        CommandSender sender = source.getSender();
+        Player p = source.getExecutor() instanceof Player ex ? ex : sender instanceof Player self ? self : null;
+        if (p == null) {
+            sender.sendMessage(Text.prefix().append(Component.text("Only players can open the menu.", NamedTextColor.RED)));
+            return;
+        }
+        ItemMenu.open(p);
+    }
+
     private void pack(CommandSender sender, String[] args) {
+        if (args.length > 1 && args[1].equalsIgnoreCase("status")) {
+            if (!admin(sender)) return;
+            sender.sendMessage(Text.prefix().append(Component.text("Resource pack " + plugin.pack().describe())));
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                String url = plugin.pack().lastUrl(p);
+                sender.sendMessage(Text.info(" " + p.getName() + ": " + (url == null ? "not sent" : url)));
+            }
+            return;
+        }
         Player target = sender instanceof Player p ? p : null;
         if (args.length > 1 && admin(sender)) target = Bukkit.getPlayerExact(args[1]);
         if (target == null) {
@@ -149,6 +172,8 @@ public final class KineticCommand implements BasicCommand {
             return;
         }
         plugin.pack().send(target);
+        String url = plugin.pack().lastUrl(target);
+        if (url != null) sender.sendMessage(Text.prefix().append(Text.info("Sent the resource pack (" + url + ")")));
     }
 
     private void give(CommandSender sender, String[] args) {
@@ -199,9 +224,14 @@ public final class KineticCommand implements BasicCommand {
     public Collection<String> suggest(CommandSourceStack source, String[] args) {
         boolean admin = source.getSender().hasPermission("kinetic.admin");
         if (args.length <= 1) {
-            List<String> subs = new ArrayList<>(List.of("list", "pack", "help"));
+            List<String> subs = new ArrayList<>(List.of("menu", "list", "pack", "help"));
             if (admin) subs.addAll(List.of("give", "stats", "place", "info"));
             return filter(subs, args.length == 0 ? "" : args[0]);
+        }
+        if (args[0].equalsIgnoreCase("pack") && admin && args.length == 2) {
+            List<String> opts = new ArrayList<>(List.of("status"));
+            opts.addAll(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList());
+            return filter(opts, args[1]);
         }
         if (args[0].equalsIgnoreCase("place") && admin && args.length == 2) {
             return filter(Arrays.stream(MachineType.values()).map(MachineType::id).toList(), args[1]);
