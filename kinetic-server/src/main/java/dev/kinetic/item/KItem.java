@@ -1,0 +1,112 @@
+package dev.kinetic.item;
+
+import dev.kinetic.util.Text;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.ItemLore;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Every custom item. They are all a vanilla base item with an {@code item_model}
+ * pointing into the resource pack, a name, lore, and a tag that identifies them.
+ */
+public enum KItem {
+    SHAFT("Shaft", Text.STEEL, "Carries rotation in a straight line."),
+    COGWHEEL("Cogwheel", Text.STEEL, "Meshes with cogwheels beside it,", "reversing the rotation."),
+    LARGE_COGWHEEL("Large Cogwheel", Text.STEEL, "Meshes diagonally with small cogwheels:", "small ones spin twice as fast."),
+    GEARBOX("Gearbox", Text.STEEL, "Passes rotation out of all six sides.", "Straight-through output is reversed."),
+    HAND_CRANK("Hand Crank", Text.BRASS, "Right-click to turn. Sneak to turn backwards.", "Source: 32 RPM, 256 SU."),
+    WATER_WHEEL("Water Wheel", Text.BRASS, "Place in flowing or falling water.", "Source: up to 16 RPM, 16 SU/RPM."),
+    WINDMILL("Windmill", Text.BRASS, "Needs a clear 5x5 area in front of it.", "Faster the higher it's built.", "Source: 8-24 RPM, 32 SU/RPM."),
+    INFINITE_MOTOR("Infinite Motor", NamedTextColor.LIGHT_PURPLE, "Admin power source. Right-click to speed up,", "sneak + right-click to slow down."),
+    MILL("Grinding Mill", Text.BRASS, "Drop or convey items onto it to grind them.", "Power from below or meshing cogwheels.", "Uses 4 SU/RPM."),
+    PRESS("Power Press", Text.BRASS, "Presses items lying one block below it.", "Ingots into sheets, nuggets into ingots.", "Uses 8 SU/RPM."),
+    DRILL("Rotary Drill", Text.BRASS, "Breaks the block in front of it.", "Uses 4 SU/RPM."),
+    FAN("Industrial Fan", Text.BRASS, "Blows (or sucks) along its facing.", "Through lava or fire: smelts items.", "Through water: washes items.", "Uses 2 SU/RPM."),
+    CONVEYOR("Conveyor Belt", Text.BRASS, "Moves anything on top of it.", "Delivers into chests and machines.", "Uses 1 SU/RPM per segment."),
+    WRENCH("Wrench", NamedTextColor.WHITE, "Right-click a machine to rotate it.", "Sneak + right-click to pick it up.", "Hold it to read speed and stress."),
+    MACHINE_CASING("Machine Casing", NamedTextColor.WHITE, "A sturdy frame for building machines."),
+    IRON_SHEET("Iron Sheet", NamedTextColor.WHITE, "Made in a Power Press."),
+    COPPER_SHEET("Copper Sheet", NamedTextColor.WHITE, "Made in a Power Press."),
+    GOLD_SHEET("Gold Sheet", NamedTextColor.WHITE, "Made in a Power Press.");
+
+    public static final String NAMESPACE = "kinetic";
+    public static final NamespacedKey ID_KEY = new NamespacedKey(NAMESPACE, "item");
+    /** The vanilla item every custom item is built on. Clocks aren't used in any vanilla recipe. */
+    public static final Material BASE = Material.CLOCK;
+
+    private static final Map<String, KItem> BY_ID = new HashMap<>();
+
+    static {
+        for (KItem item : values()) BY_ID.put(item.id, item);
+    }
+
+    private final String id;
+    private final String displayName;
+    private final TextColor color;
+    private final String[] lore;
+
+    KItem(String displayName, TextColor color, String... lore) {
+        this.id = name().toLowerCase(Locale.ROOT);
+        this.displayName = displayName;
+        this.color = color;
+        this.lore = lore;
+    }
+
+    public String id() {
+        return id;
+    }
+
+    public String displayName() {
+        return displayName;
+    }
+
+    public ItemStack stack() {
+        return stack(1);
+    }
+
+    public ItemStack stack(int amount) {
+        ItemStack stack = ItemStack.of(BASE, amount);
+        stack.setData(DataComponentTypes.ITEM_MODEL, Key.key(NAMESPACE, id));
+        stack.setData(DataComponentTypes.ITEM_NAME, Component.text(displayName, color));
+        List<Component> lines = new ArrayList<>();
+        for (String line : lore) lines.add(Text.info(line));
+        stack.setData(DataComponentTypes.LORE, ItemLore.lore(lines));
+        if (this == WRENCH) stack.setData(DataComponentTypes.MAX_STACK_SIZE, 1);
+        stack.editPersistentDataContainer(pdc -> pdc.set(ID_KEY, PersistentDataType.STRING, id));
+        return stack;
+    }
+
+    public boolean matches(ItemStack stack) {
+        return of(stack) == this;
+    }
+
+    public static KItem of(ItemStack stack) {
+        if (stack == null || stack.getType() != BASE) return null;
+        String id = stack.getPersistentDataContainer().get(ID_KEY, PersistentDataType.STRING);
+        return id == null ? null : BY_ID.get(id);
+    }
+
+    public static KItem byId(String id) {
+        return BY_ID.get(id.toLowerCase(Locale.ROOT));
+    }
+
+    /** An item that only exists to be shown by a display entity (a machine part). */
+    public static ItemStack modelStack(String model) {
+        ItemStack stack = ItemStack.of(BASE);
+        stack.setData(DataComponentTypes.ITEM_MODEL, Key.key(NAMESPACE, model));
+        return stack;
+    }
+}

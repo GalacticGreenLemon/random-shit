@@ -1,0 +1,534 @@
+#!/usr/bin/env python3
+"""Generates the Kinetic resource pack (models, item definitions, textures).
+
+The output goes to src/main/resources/pack/, which the plugin zips up and
+serves to players on join. Re-run this after changing any model or texture:
+
+    python3 tools/generate_pack.py
+
+Most models reuse vanilla textures (the client already has them), so only a
+handful of custom textures are drawn here, procedurally, with Pillow.
+"""
+import json
+import math
+import random
+import shutil
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+PACK = ROOT / "src" / "main" / "resources" / "pack"
+NS = "kinetic"
+
+# Resource pack format for Minecraft 26.4 (resource_major 104).
+PACK_FORMAT = 104
+
+# ---------------------------------------------------------------------------
+# Texture shortcuts (vanilla textures the client already ships with)
+# ---------------------------------------------------------------------------
+IRON = "minecraft:block/iron_block"
+SPRUCE = "minecraft:block/spruce_planks"
+SPRUCE_LOG = "minecraft:block/stripped_spruce_log"
+SPRUCE_LOG_TOP = "minecraft:block/stripped_spruce_log_top"
+OAK_LOG = "minecraft:block/stripped_oak_log"
+ANDESITE = "minecraft:block/polished_andesite"
+SMOOTH_STONE = "minecraft:block/smooth_stone"
+COPPER = "minecraft:block/copper_block"
+WOOL = "minecraft:block/white_wool"
+IRON_BARS = "minecraft:block/iron_bars"
+CASING = f"{NS}:block/casing"
+GEARBOX = f"{NS}:block/gearbox"
+BELT = f"{NS}:block/belt"
+BELT_REV = f"{NS}:block/belt_reverse"
+BELT_IDLE = f"{NS}:block/belt_idle"
+MOTOR = f"{NS}:block/motor"
+
+FACES = ("north", "south", "east", "west", "up", "down")
+
+
+def face_uv(face, frm, to):
+    """UVs that follow the element's size, clamped into one texture tile."""
+    x1, y1, z1 = frm
+    x2, y2, z2 = to
+    if face in ("north", "south"):
+        w, h = x2 - x1, y2 - y1
+    elif face in ("east", "west"):
+        w, h = z2 - z1, y2 - y1
+    else:
+        w, h = x2 - x1, z2 - z1
+    w = max(0.5, min(16.0, abs(w)))
+    h = max(0.5, min(16.0, abs(h)))
+    u0 = round((16 - w) / 2, 3)
+    v0 = round((16 - h) / 2, 3)
+    return [u0, v0, round(u0 + w, 3), round(v0 + h, 3)]
+
+
+def el(frm, to, tex, rot=None, faces=None, uv_full=False):
+    """Builds a model element.
+
+    tex: texture variable name for every face, or a dict mapping face names
+    (or "*" for the rest) to texture variable names.
+    """
+    if isinstance(tex, str):
+        tex = {"*": tex}
+    out = {"from": list(frm), "to": list(to), "faces": {}}
+    for f in faces or FACES:
+        t = tex.get(f, tex.get("*"))
+        if t is None:
+            continue
+        uv = [0, 0, 16, 16] if uv_full else face_uv(f, frm, to)
+        out["faces"][f] = {"uv": uv, "texture": "#" + t}
+    if rot:
+        axis, angle = rot
+        out["rotation"] = {"origin": [8, 8, 8], "axis": axis, "angle": angle, "rescale": False}
+    return out
+
+
+BIG_DISPLAY = {
+    "gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [0.32, 0.32, 0.32]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.15, 0.15, 0.15]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.3, 0.3, 0.3]},
+    "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.2, 0.2, 0.2]},
+    "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, 0, 0], "scale": [0.22, 0.22, 0.22]},
+    "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, 0, 0], "scale": [0.22, 0.22, 0.22]},
+}
+
+
+def model(textures, elements, big=False):
+    m = {"parent": "minecraft:block/block", "textures": textures, "elements": elements}
+    if big:
+        m["display"] = BIG_DISPLAY
+    return m
+
+
+# ---------------------------------------------------------------------------
+# Model geometry. Rotating parts are modelled around the Y axis (or facing
+# up); the plugin rotates the display entity into place.
+# ---------------------------------------------------------------------------
+
+def axle(tex="axle", lo=0, hi=16, r=2):
+    return el((8 - r, lo, 8 - r), (8 + r, hi, 8 + r), tex)
+
+
+def octagon_disc(radius, y0, y1, tex, steps=(0, 45)):
+    """A rough disc out of two crossed boxes, rotated around Y."""
+    out = []
+    w = radius * 0.42
+    for angle in steps:
+        out.append(el((8 - radius, y0, 8 - w), (8 + radius, y1, 8 + w), tex, rot=("y", angle) if angle else None))
+        out.append(el((8 - w, y0, 8 - radius), (8 + w, y1, 8 + radius), tex, rot=("y", angle) if angle else None))
+    return out
+
+
+def shaft_model():
+    return model({"axle": IRON, "particle": IRON}, [axle()])
+
+
+def cogwheel_model():
+    els = [axle()]
+    els += octagon_disc(6, 6, 10, "disc")
+    for angle in (0, 45):
+        r = ("y", angle) if angle else None
+        els.append(el((0, 6.5, 7), (16, 9.5, 9), "teeth", rot=r))
+        els.append(el((7, 6.5, 0), (9, 9.5, 16), "teeth", rot=r))
+    return model({"axle": IRON, "disc": SPRUCE_LOG, "teeth": SPRUCE, "particle": SPRUCE}, els)
+
+
+def large_cogwheel_model():
+    els = [axle()]
+    els += octagon_disc(12.5, 6, 10, "disc", steps=(0, 22.5, 45, -22.5))
+    els += octagon_disc(4, 5, 11, "hub")
+    # 16 teeth from 8 bars through the centre.
+    for angle in (0, 22.5, 45, -45, -22.5):
+        r = ("y", angle) if angle else None
+        els.append(el((-8, 6.5, 7), (24, 9.5, 9), "teeth", rot=r))
+    for angle in (0, 22.5, -22.5):
+        r = ("y", angle) if angle else None
+        els.append(el((7, 6.5, -8), (9, 9.5, 24), "teeth", rot=r))
+    return model({"axle": IRON, "disc": SPRUCE_LOG, "hub": SPRUCE, "teeth": SPRUCE, "particle": SPRUCE}, els, big=True)
+
+
+def gearbox_model():
+    return model({"all": GEARBOX, "particle": GEARBOX}, [el((0, 0, 0), (16, 16, 16), "all", uv_full=True)])
+
+
+def casing_model():
+    return model({"all": CASING, "particle": CASING}, [el((0, 0, 0), (16, 16, 16), "all", uv_full=True)])
+
+
+def crank_base():
+    return [el((3, 0, 3), (13, 2, 13), "base"), el((6.5, 2, 6.5), (9.5, 4, 9.5), "axle")]
+
+
+def crank_handle():
+    return [
+        el((6, 3, 6), (10, 7, 10), "axle"),
+        el((6.5, 5, 7), (15, 7, 9), "arm"),
+        el((12.5, 7, 7), (14.5, 14, 9), "grip"),
+    ]
+
+
+CRANK_TEX = {"base": ANDESITE, "axle": IRON, "arm": SPRUCE, "grip": OAK_LOG, "particle": SPRUCE}
+
+
+def water_wheel_model():
+    els = [axle()]
+    for angle in (0, 45):
+        r = ("y", angle) if angle else None
+        els.append(el((0, 1, 7.25), (16, 15, 8.75), "paddle", rot=r))
+        els.append(el((7.25, 1, 0), (8.75, 15, 16), "paddle", rot=r))
+    els += octagon_disc(5.5, 0.5, 1.5, "rim")
+    els += octagon_disc(5.5, 14.5, 15.5, "rim")
+    return model({"axle": IRON, "paddle": SPRUCE, "rim": SPRUCE_LOG, "particle": SPRUCE}, els)
+
+
+def windmill_bearing():
+    return [
+        el((1, 0, 1), (15, 10, 15), {"*": "casing", "up": "top"}),
+        el((5, 10, 5), (11, 16, 11), "axle"),
+    ]
+
+
+def windmill_sails():
+    # Facing up, sails in the XZ plane near the top of the model. The plugin
+    # scales this part up so the sails reach about 2.5 blocks out.
+    y0, y1 = 11.2, 12.8
+    els = [
+        el((5.5, 10.5, 5.5), (10.5, 13.5, 10.5), "hub"),
+        el((-8, y0, 7.2), (24, y1, 8.8), "spar"),
+        el((7.2, y0, -8), (8.8, y1, 24), "spar"),
+        el((10, 11.6, 8.8), (24, 12.4, 14.5), "sail"),
+        el((-8, 11.6, 1.5), (6, 12.4, 7.2), "sail"),
+        el((1.5, 11.6, 10), (7.2, 12.4, 24), "sail"),
+        el((8.8, 11.6, -8), (14.5, 12.4, 6), "sail"),
+    ]
+    return els
+
+
+WINDMILL_TEX = {"casing": CASING, "top": SPRUCE_LOG_TOP, "axle": IRON, "hub": SPRUCE_LOG,
+                "spar": OAK_LOG, "sail": WOOL, "particle": WOOL}
+
+
+def motor_body():
+    return [el((2, 0, 2), (14, 12, 14), {"*": "body", "up": "top", "down": "top"}),
+            el((1, 2, 1), (15, 4, 15), "trim"), el((1, 8, 1), (15, 10, 15), "trim")]
+
+
+def motor_shaft():
+    return [axle(lo=10, hi=16)]
+
+
+MOTOR_TEX = {"body": MOTOR, "top": IRON, "trim": COPPER, "axle": IRON, "particle": IRON}
+
+
+def mill_base():
+    return [el((0, 0, 0), (16, 6, 16), "casing")]
+
+
+def mill_stone():
+    return [el((1, 6, 1), (15, 14, 15), {"*": "stone_side", "up": "stone_top", "down": "stone_top"}),
+            el((6, 14, 6), (10, 15, 10), "axle")]
+
+
+MILL_TEX = {"casing": CASING, "stone_side": ANDESITE, "stone_top": SMOOTH_STONE, "axle": IRON,
+            "particle": ANDESITE}
+
+
+def press_frame():
+    # Modelled with the drive shaft along X.
+    return [
+        el((0, 6, 0), (16, 16, 16), {"*": "casing", "up": "top"}),
+        el((0, 6.5, 6), (16, 10, 10), "axle"),
+    ]
+
+
+def press_head():
+    return [
+        el((3, 0, 3), (13, 6, 13), {"*": "head", "down": "plate"}),
+        el((7, 6, 7), (9, 15, 9), "rod"),
+    ]
+
+
+PRESS_TEX = {"casing": CASING, "top": SPRUCE_LOG_TOP, "axle": IRON, "head": IRON,
+             "plate": SMOOTH_STONE, "rod": IRON, "particle": IRON}
+
+
+def drill_body():
+    return [el((0, 0, 0), (16, 9, 16), "casing"), el((2, 9, 2), (14, 10, 14), "trim")]
+
+
+def drill_head():
+    return [
+        el((3, 10, 3), (13, 12, 13), "bit"),
+        el((4.5, 12, 4.5), (11.5, 14, 11.5), "bit"),
+        el((6, 14, 6), (10, 15.5, 10), "bit"),
+        el((7.25, 15.5, 7.25), (8.75, 16, 8.75), "bit"),
+        el((2.5, 10, 7.5), (13.5, 13, 8.5), "flute", rot=("y", 45)),
+        el((7.5, 10, 2.5), (8.5, 13, 13.5), "flute", rot=("y", 45)),
+    ]
+
+
+DRILL_TEX = {"casing": CASING, "trim": COPPER, "bit": IRON, "flute": ANDESITE, "particle": IRON}
+
+
+def fan_casing():
+    return [
+        el((0, 0, 0), (2, 16, 16), "casing"),
+        el((14, 0, 0), (16, 16, 16), "casing"),
+        el((2, 0, 0), (14, 16, 2), "casing"),
+        el((2, 0, 14), (14, 16, 16), "casing"),
+        el((2, 0, 2), (14, 2, 14), "casing"),
+        el((2, 15, 2), (14, 15.5, 14), "grill", faces=("up", "down"), uv_full=True),
+    ]
+
+
+def fan_blades():
+    return [
+        el((6.5, 5, 6.5), (9.5, 10, 9.5), "hub"),
+        el((1.5, 7.5, 6), (14.5, 8.5, 10), "blade", rot=("x", 22.5)),
+        el((6, 7.5, 1.5), (10, 8.5, 14.5), "blade", rot=("z", 22.5)),
+        el((6.5, 2, 6.5), (9.5, 5, 9.5), "axle"),
+    ]
+
+
+FAN_TEX = {"casing": CASING, "grill": IRON_BARS, "hub": IRON, "blade": COPPER, "axle": IRON,
+           "particle": CASING}
+
+
+def conveyor_model(belt_tex):
+    # Facing north (items move towards -Z).
+    return model(
+        {"casing": CASING, "belt": belt_tex, "roller": IRON, "particle": CASING},
+        [
+            el((0, 0, 0), (16, 13, 16), "casing"),
+            el((0.5, 13, 0), (15.5, 15.5, 16), {"up": "belt", "*": "roller"}, uv_full=False),
+            el((0, 13, 0), (0.5, 16, 16), "casing"),
+            el((15.5, 13, 0), (16, 16, 16), "casing"),
+        ],
+    )
+
+
+# ---------------------------------------------------------------------------
+# Textures
+# ---------------------------------------------------------------------------
+
+def save(img, rel):
+    path = PACK / "assets" / NS / "textures" / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    img.save(path)
+
+
+def jitter(rng, rgb, amount):
+    return tuple(max(0, min(255, c + rng.randint(-amount, amount))) for c in rgb) + (255,)
+
+
+def casing_texture():
+    rng = random.Random(7)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            # Spruce-ish planks inside, gray stone frame outside.
+            plank = (112, 82, 52) if (y // 4) % 2 == 0 else (104, 76, 48)
+            c = jitter(rng, plank, 6)
+            if y % 4 == 3:
+                c = jitter(rng, (84, 60, 36), 4)
+            if x < 2 or x > 13 or y < 2 or y > 13:
+                c = jitter(rng, (138, 140, 140), 8)
+                if x in (0, 15) or y in (0, 15):
+                    c = jitter(rng, (98, 100, 102), 6)
+            px[x, y] = c
+    for (x, y) in ((1, 1), (14, 1), (1, 14), (14, 14)):
+        px[x, y] = (200, 200, 196, 255)
+    return img
+
+
+def gearbox_texture():
+    img = casing_texture()
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            d = math.hypot(x - 7.5, y - 7.5)
+            ang = math.atan2(y - 7.5, x - 7.5)
+            tooth = 4.4 + (0.9 if math.cos(ang * 8) > 0 else 0)
+            if d < 2.2:
+                px[x, y] = (170, 172, 176, 255)
+            elif d < tooth:
+                px[x, y] = (48, 40, 32, 255)
+            elif d < tooth + 0.8:
+                px[x, y] = (122, 124, 126, 255)
+    return img
+
+
+def motor_texture():
+    rng = random.Random(3)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            c = jitter(rng, (70, 74, 82), 5)
+            if x % 3 == 1 and 3 <= y <= 12:
+                c = jitter(rng, (40, 42, 48), 3)
+            if y in (0, 15) or x in (0, 15):
+                c = jitter(rng, (150, 152, 156), 6)
+            px[x, y] = c
+    px[7, 7] = px[8, 7] = (230, 80, 40, 255)
+    return img
+
+
+def belt_frames(reverse=False, frames=8):
+    """Animated belt: dark rubber with chevrons scrolling towards -Z (texture top)."""
+    rng = random.Random(11)
+    noise = [[rng.randint(-4, 4) for _ in range(16)] for _ in range(16)]
+    img = Image.new("RGBA", (16, 16 * frames))
+    px = img.load()
+    for f in range(frames):
+        shift = f if not reverse else -f
+        for y in range(16):
+            for x in range(16):
+                base = 40 + noise[y][x]
+                c = (base, base, base + 3, 255)
+                if x in (0, 15):
+                    c = (70, 72, 76, 255)
+                else:
+                    # chevron pointing towards the top of the texture
+                    yy = (y + shift + abs(x - 7.5) * 0.6) % 8
+                    if yy < 1.6:
+                        c = (92, 92, 96, 255)
+                px[x, y + 16 * f] = c
+    return img
+
+
+def wrench_texture():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    handle = (122, 82, 48, 255)
+    dark = (78, 52, 30, 255)
+    steel = (196, 198, 202, 255)
+    steel_d = (128, 130, 136, 255)
+    # diagonal handle
+    for i in range(3, 12):
+        px[i, 15 - i] = handle
+        px[i + 1, 15 - i] = dark if i % 3 == 0 else handle
+    # open jaw at the top right
+    for (x, y) in [(10, 3), (11, 3), (12, 3), (12, 4), (13, 4), (13, 5), (12, 6), (11, 6),
+                   (10, 2), (11, 1), (12, 1), (13, 2), (14, 3), (14, 4), (10, 5), (11, 5), (9, 4), (9, 5)]:
+        px[x, y] = steel
+    for (x, y) in [(11, 4), (12, 5), (10, 4)]:
+        px[x, y] = (0, 0, 0, 0)
+    for (x, y) in [(13, 3), (14, 5), (9, 6), (10, 6)]:
+        px[x, y] = steel_d
+    # bolt on the handle
+    px[5, 10] = steel_d
+    return img
+
+
+def sheet_texture(light, mid, dark):
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(3, 13):
+        for x in range(2, 14):
+            sx = x + (y - 3) // 4  # slight skew for a "lying flat" look
+            if sx > 14:
+                continue
+            c = mid
+            if y == 3 or sx == 2 + (y - 3) // 4:
+                c = light
+            if y == 12 or sx == 13 + (y - 3) // 4 or sx == 14:
+                c = dark
+            px[sx, y] = c + (255,)
+    px[5, 6] = light + (255,)
+    px[9, 8] = light + (255,)
+    return img
+
+
+# ---------------------------------------------------------------------------
+# Assembly
+# ---------------------------------------------------------------------------
+
+def write_json(rel, data):
+    path = PACK / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n")
+
+
+def item_def(name, model_path):
+    write_json(f"assets/{NS}/items/{name}.json",
+               {"model": {"type": "minecraft:model", "model": f"{NS}:{model_path}"}})
+
+
+def block_model(name, data, item_name=None):
+    write_json(f"assets/{NS}/models/block/{name}.json", data)
+    item_def(item_name or name, f"block/{name}")
+
+
+def flat_item(name, texture):
+    write_json(f"assets/{NS}/models/item/{name}.json",
+               {"parent": "minecraft:item/handheld" if name == "wrench" else "minecraft:item/generated",
+                "textures": {"layer0": f"{NS}:item/{name}"}})
+    save(texture, f"item/{name}.png")
+    item_def(name, f"item/{name}")
+
+
+def main():
+    if PACK.exists():
+        shutil.rmtree(PACK)
+    PACK.mkdir(parents=True)
+
+    write_json("pack.mcmeta", {
+        "pack": {
+            "description": "Kinetic: server-side machinery",
+            "min_format": PACK_FORMAT,
+            "max_format": PACK_FORMAT,
+        }
+    })
+
+    # Textures
+    save(casing_texture(), "block/casing.png")
+    save(gearbox_texture(), "block/gearbox.png")
+    save(motor_texture(), "block/motor.png")
+    for name, rev in (("belt", False), ("belt_reverse", True)):
+        save(belt_frames(rev), f"block/{name}.png")
+        write_json(f"assets/{NS}/textures/block/{name}.png.mcmeta", {"animation": {"frametime": 2}})
+    save(belt_frames(False, frames=1), "block/belt_idle.png")
+
+    # Simple machines (one model each)
+    block_model("shaft", shaft_model())
+    block_model("cogwheel", cogwheel_model())
+    block_model("large_cogwheel", large_cogwheel_model())
+    block_model("gearbox", gearbox_model())
+    block_model("machine_casing", casing_model())
+    block_model("water_wheel", water_wheel_model())
+    for name, tex in (("conveyor", BELT_IDLE), ("conveyor_forward", BELT), ("conveyor_reverse", BELT_REV)):
+        block_model(name, conveyor_model(tex))
+
+    # Multi-part machines: one model per part, plus a combined model for the item icon.
+    multipart = {
+        "hand_crank": (CRANK_TEX, {"base": crank_base(), "handle": crank_handle()}, False),
+        "windmill": (WINDMILL_TEX, {"bearing": windmill_bearing(), "sails": windmill_sails()}, True),
+        "infinite_motor": (MOTOR_TEX, {"body": motor_body(), "shaft": motor_shaft()}, False),
+        "mill": (MILL_TEX, {"base": mill_base(), "stone": mill_stone()}, False),
+        "press": (PRESS_TEX, {"frame": press_frame(), "head": press_head()}, False),
+        "drill": (DRILL_TEX, {"body": drill_body(), "head": drill_head()}, False),
+        "fan": (FAN_TEX, {"casing": fan_casing(), "blades": fan_blades()}, False),
+    }
+    for name, (tex, parts, big) in multipart.items():
+        combined = []
+        for part, els in parts.items():
+            block_model(f"{name}_{part}", model(tex, els))
+            combined += els
+        block_model(name, model(tex, combined, big=big))
+
+    # Flat items
+    flat_item("wrench", wrench_texture())
+    flat_item("iron_sheet", sheet_texture((230, 230, 230), (190, 190, 192), (120, 120, 126)))
+    flat_item("copper_sheet", sheet_texture((240, 160, 120), (200, 110, 76), (140, 70, 50)))
+    flat_item("gold_sheet", sheet_texture((255, 246, 150), (240, 200, 60), (180, 120, 30)))
+
+    count = sum(1 for _ in PACK.rglob("*") if _.is_file())
+    print(f"Wrote {count} files to {PACK}")
+
+
+if __name__ == "__main__":
+    main()

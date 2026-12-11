@@ -1,0 +1,129 @@
+# KineticServer
+
+Mechanical power for Minecraft that runs **entirely on the server**: shafts, cogwheels,
+gearboxes, water wheels, windmills, mills, presses, drills, fans and conveyor belts.
+There are no client mods. Players join with a vanilla client and the server pushes a
+small resource pack on join, the same way big minigame servers do it.
+
+Built for **Paper 26.4** (Java 25).
+
+![Model previews](docs/models-preview.png)
+
+## How it fakes being a mod
+
+| Mod feature | How this plugin does it |
+| --- | --- |
+| Custom blocks | A **barrier** block for collision, plus one or more **item display** entities that draw the machine. |
+| Custom models and textures | Every item is a vanilla clock with an `item_model` component pointing into the resource pack. |
+| Spinning parts | The server sends a target rotation to the display entity and the client interpolates towards it, so the spin is smooth without a packet every frame. |
+| "Download the mod" | The plugin zips its own resource pack and serves it from a small built-in web server. Players get the normal "this server uses a resource pack" prompt. |
+| Breaking blocks | Survival players can't break barriers, so mining is simulated: the server plays the crack animation and pops the machine off. |
+| Saving | Machine data is stored in the chunk's persistent data. The display entities aren't saved; they're rebuilt when the chunk loads. |
+
+## Install
+
+1. Drop `KineticServer-0.1.0.jar` into `plugins/`.
+2. Open TCP port **8163** the same way you opened the game port (it serves the resource pack).
+3. Restart. Players get the pack when they join.
+
+If your host won't let you open another port, set `resource-pack.mode: external`, upload
+`plugins/KineticServer/kinetic-pack.zip` somewhere with a direct download link, and put that
+link in `external-url`. If you already run a server resource pack, merge the zip's
+`assets/kinetic` folder into yours and set `mode: off`.
+
+## Kinetics in 30 seconds
+
+- **Sources** make rotation (RPM) and **stress capacity** (SU).
+- **Consumers** use stress: `SU per RPM × their speed`. If total use exceeds capacity, the whole network
+  stops and smokes (**overstressed**).
+- **Shafts** pass rotation straight through. **Cogwheels** next to each other mesh and reverse direction.
+  A **large cogwheel** meshes diagonally with small ones, and the small one spins **twice as fast**
+  (it also uses twice the stress downstream).
+- A **gearbox** connects all six sides; straight-through output is reversed.
+- Two sources turning against each other, gears locked in a loop, or anything above 256 RPM
+  **jams** the network.
+- Hold a **Wrench** and look at a machine to see speed and stress in the action bar.
+
+## Items
+
+| Item | What it does |
+| --- | --- |
+| Shaft | Carries rotation along its axis. |
+| Cogwheel / Large Cogwheel | Gear meshing, direction reversal, 2:1 speed change. |
+| Gearbox | Relays rotation out of all six faces. |
+| Hand Crank | Right-click to turn (sneak for reverse). 32 RPM, 256 SU while cranked. |
+| Water Wheel | Turned by flowing or falling water around its rim. Up to 16 RPM, 16 SU/RPM. |
+| Windmill | Needs a clear 5×5 area in front. 8 RPM at sea level, up to 24 RPM high up, +50% in storms. 32 SU/RPM. Right-click with an empty hand to reverse. |
+| Infinite Motor | Admin-only source, unlimited stress. Right-click / sneak-right-click to change speed. |
+| Grinding Mill | Grinds items dropped on top or fed by conveyor: ores (extra raw ore), cobble → gravel → sand, flowers → dye, bones, blaze rods, wool → string... Output goes to a neighbouring chest, mill or conveyor. Power from below or from meshing cogwheels. |
+| Power Press | Stamps items lying one block below it (on the ground or on a conveyor): ingots → sheets, 9 nuggets → ingot, sugar cane → paper, etc. |
+| Rotary Drill | Breaks the block in front of it (iron-pickaxe drops). Hurts mobs in the way. |
+| Industrial Fan | Pushes or pulls entities. Air through **lava, fire or a lit campfire** smelts items in the flow; air through **water** washes them (gravel → flint + iron nuggets, concrete powder → concrete, dyed wool → white...). |
+| Conveyor Belt | Carries items, mobs and players. Delivers into chests, hoppers, furnaces and mills at the end. Belts in a line drive each other. |
+| Wrench | Right-click: rotate a machine. Sneak + right-click: pick it up. |
+| Machine Casing, Iron/Copper/Gold Sheet | Crafting materials. |
+
+## Recipes
+
+All recipes are in the recipe book (players learn them on join).
+
+| Result | Recipe |
+| --- | --- |
+| 2× Machine Casing | iron nuggets in the corners, planks on the sides, andesite in the middle |
+| 8× Shaft | 2 iron ingots stacked vertically |
+| 2× Cogwheel | shaft surrounded by 4 planks (plus shape) |
+| Large Cogwheel | cogwheel surrounded by 4 planks (plus shape) |
+| Gearbox | machine casing + cogwheel (shapeless) |
+| Hand Crank | 3 planks on top, shaft below the right one |
+| Water Wheel | shaft surrounded by 8 planks |
+| Windmill | wool all around, shaft in the middle, casing bottom centre |
+| Grinding Mill | grindstone + machine casing + cogwheel (shapeless) |
+| Power Press | shaft / machine casing / iron block, stacked vertically |
+| Rotary Drill | iron sheets top, left and right; iron ingot centre; casing bottom |
+| Industrial Fan | copper sheets top, left and right; shaft centre; casing bottom |
+| 4× Conveyor Belt | 3 dried kelp on top, shaft / casing / shaft below |
+| Wrench | nugget _ nugget / _ ingot _ / _ stick _ |
+
+Sheets only come from the Power Press, so a press comes before drills and fans.
+
+## Commands
+
+| Command | Permission |
+| --- | --- |
+| `/kinetic list`, `/kinetic pack` (re-send the pack) | everyone |
+| `/kinetic give <item\|all> [amount] [player]` | `kinetic.admin` |
+| `/kinetic place <machine> <x> <y> <z> [facing/axis]` | `kinetic.admin` |
+| `/kinetic info [x y z]`, `/kinetic stats` | `kinetic.admin` |
+
+## Building
+
+```bash
+mvn package
+```
+
+Needs JDK 25. The jar lands in `target/`. The resource pack lives in
+`src/main/resources/pack/` and is generated by a script; edit the script, not the JSON:
+
+```bash
+python3 tools/generate_pack.py
+```
+
+`tools/preview_models.py <client.jar> out.png` renders the rough previews above.
+
+## What's been tested
+
+On a real Paper 26.4 server, driven from the console:
+
+- the plugin loads, builds the pack and serves it with a matching SHA-1
+- speed propagation through shafts, gearboxes, cogs and large cogs
+- mill grinding, drill mining, fan smelting and washing, the press stamping items on a moving
+  conveyor, and the conveyor delivering into a chest
+- jam detection, stress numbers, and machines surviving a restart
+
+Not yet tested with a real game client: how the models and animations look in game, the pack
+prompt, and hand interactions (placing, mining, wrench, crank, pick-block).
+
+## Ideas for next
+
+Mechanical saw, deployer-style "use item" arm, belts that span multiple blocks, item vault /
+depot, steam engine, stress gauges, a pondering-style guide book.

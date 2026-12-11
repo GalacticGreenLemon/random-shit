@@ -1,0 +1,96 @@
+package dev.kinetic.item;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Tag;
+import org.bukkit.inventory.Recipe;
+import org.bukkit.inventory.RecipeChoice;
+import org.bukkit.inventory.ShapedRecipe;
+import org.bukkit.inventory.ShapelessRecipe;
+import org.bukkit.inventory.recipe.CraftingBookCategory;
+import org.bukkit.plugin.Plugin;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/** Crafting-table recipes for the custom items. */
+public final class Recipes {
+    private static final List<NamespacedKey> KEYS = new ArrayList<>();
+
+    private Recipes() {
+    }
+
+    public static List<NamespacedKey> keys() {
+        return KEYS;
+    }
+
+    private static RecipeChoice exact(KItem item) {
+        return new RecipeChoice.ExactChoice(item.stack());
+    }
+
+    private static RecipeChoice mat(Material m) {
+        return new RecipeChoice.MaterialChoice(m);
+    }
+
+    private static void shaped(Plugin plugin, KItem result, int amount, String[] shape, Map<Character, RecipeChoice> ingredients) {
+        NamespacedKey key = new NamespacedKey(plugin, result.id());
+        ShapedRecipe r = new ShapedRecipe(key, result.stack(amount));
+        r.shape(shape);
+        ingredients.forEach(r::setIngredient);
+        r.setCategory(CraftingBookCategory.MISC);
+        r.setGroup("kinetic");
+        add(r, key);
+    }
+
+    private static void shapeless(Plugin plugin, KItem result, int amount, RecipeChoice... ingredients) {
+        NamespacedKey key = new NamespacedKey(plugin, result.id());
+        ShapelessRecipe r = new ShapelessRecipe(key, result.stack(amount));
+        for (RecipeChoice c : ingredients) r.addIngredient(c);
+        r.setCategory(CraftingBookCategory.MISC);
+        r.setGroup("kinetic");
+        add(r, key);
+    }
+
+    private static void add(Recipe r, NamespacedKey key) {
+        Bukkit.removeRecipe(key);
+        Bukkit.addRecipe(r);
+        KEYS.add(key);
+    }
+
+    public static void register(Plugin plugin) {
+        KEYS.clear();
+        RecipeChoice planks = new RecipeChoice.MaterialChoice(Tag.PLANKS);
+        RecipeChoice wool = new RecipeChoice.MaterialChoice(Tag.WOOL);
+        RecipeChoice casing = exact(KItem.MACHINE_CASING);
+        RecipeChoice shaft = exact(KItem.SHAFT);
+        RecipeChoice cog = exact(KItem.COGWHEEL);
+
+        shaped(plugin, KItem.MACHINE_CASING, 2, new String[]{"NPN", "PAP", "NPN"},
+                Map.of('N', mat(Material.IRON_NUGGET), 'P', planks, 'A', mat(Material.ANDESITE)));
+        shaped(plugin, KItem.SHAFT, 8, new String[]{"I", "I"}, Map.of('I', mat(Material.IRON_INGOT)));
+        shaped(plugin, KItem.COGWHEEL, 2, new String[]{" P ", "PSP", " P "}, Map.of('P', planks, 'S', shaft));
+        shaped(plugin, KItem.LARGE_COGWHEEL, 1, new String[]{" P ", "PCP", " P "}, Map.of('P', planks, 'C', cog));
+        shapeless(plugin, KItem.GEARBOX, 1, casing, cog);
+        shaped(plugin, KItem.HAND_CRANK, 1, new String[]{"PPP", "  S"}, Map.of('P', planks, 'S', shaft));
+        shaped(plugin, KItem.WATER_WHEEL, 1, new String[]{"PPP", "PSP", "PPP"}, Map.of('P', planks, 'S', shaft));
+        shaped(plugin, KItem.WINDMILL, 1, new String[]{"WWW", "WSW", "WCW"}, Map.of('W', wool, 'S', shaft, 'C', casing));
+        shapeless(plugin, KItem.MILL, 1, mat(Material.GRINDSTONE), casing, cog);
+        shaped(plugin, KItem.PRESS, 1, new String[]{"S", "C", "B"},
+                Map.of('S', shaft, 'C', casing, 'B', mat(Material.IRON_BLOCK)));
+        shaped(plugin, KItem.DRILL, 1, new String[]{" X ", "XIX", " C "},
+                Map.of('X', exact(KItem.IRON_SHEET), 'I', mat(Material.IRON_INGOT), 'C', casing));
+        shaped(plugin, KItem.FAN, 1, new String[]{" X ", "XSX", " C "},
+                Map.of('X', exact(KItem.COPPER_SHEET), 'S', shaft, 'C', casing));
+        shaped(plugin, KItem.CONVEYOR, 4, new String[]{"KKK", "SCS"},
+                Map.of('K', mat(Material.DRIED_KELP), 'S', shaft, 'C', casing));
+        shaped(plugin, KItem.WRENCH, 1, new String[]{"N N", " I ", " S "},
+                Map.of('N', mat(Material.IRON_NUGGET), 'I', mat(Material.IRON_INGOT), 'S', mat(Material.STICK)));
+    }
+
+    public static void unregister() {
+        for (NamespacedKey key : KEYS) Bukkit.removeRecipe(key);
+        KEYS.clear();
+    }
+}

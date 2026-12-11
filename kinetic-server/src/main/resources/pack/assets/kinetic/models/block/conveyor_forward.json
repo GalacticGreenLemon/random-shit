@@ -1,0 +1,283 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "casing": "kinetic:block/casing",
+    "belt": "kinetic:block/belt",
+    "roller": "minecraft:block/iron_block",
+    "particle": "kinetic:block/casing"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        13,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            1.5,
+            16.0,
+            14.5
+          ],
+          "texture": "#casing"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            1.5,
+            16.0,
+            14.5
+          ],
+          "texture": "#casing"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            1.5,
+            16.0,
+            14.5
+          ],
+          "texture": "#casing"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            1.5,
+            16.0,
+            14.5
+          ],
+          "texture": "#casing"
+        },
+        "up": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#casing"
+        },
+        "down": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#casing"
+        }
+      }
+    },
+    {
+      "from": [
+        0.5,
+        13,
+        0
+      ],
+      "to": [
+        15.5,
+        15.5,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0.5,
+            6.75,
+            15.5,
+            9.25
+          ],
+          "texture": "#roller"
+        },
+        "south": {
+          "uv": [
+            0.5,
+            6.75,
+            15.5,
+            9.25
+          ],
+          "texture": "#roller"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            6.75,
+            16.0,
+            9.25
+          ],
+          "texture": "#roller"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            6.75,
+            16.0,
+            9.25
+          ],
+          "texture": "#roller"
+        },
+        "up": {
+          "uv": [
+            0.5,
+            0.0,
+            15.5,
+            16.0
+          ],
+          "texture": "#belt"
+        },
+        "down": {
+          "uv": [
+            0.5,
+            0.0,
+            15.5,
+            16.0
+          ],
+          "texture": "#roller"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        13,
+        0
+      ],
+      "to": [
+        0.5,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7.75,
+            6.5,
+            8.25,
+            9.5
+          ],
+          "texture": "#casing"
+        },
+        "south": {
+          "uv": [
+            7.75,
+            6.5,
+            8.25,
+            9.5
+          ],
+          "texture": "#casing"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            6.5,
+            16.0,
+            9.5
+          ],
+          "texture": "#casing"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            6.5,
+            16.0,
+            9.5
+          ],
+          "texture": "#casing"
+        },
+        "up": {
+          "uv": [
+            7.75,
+            0.0,
+            8.25,
+            16.0
+          ],
+          "texture": "#casing"
+        },
+        "down": {
+          "uv": [
+            7.75,
+            0.0,
+            8.25,
+            16.0
+          ],
+          "texture": "#casing"
+        }
+      }
+    },
+    {
+      "from": [
+        15.5,
+        13,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7.75,
+            6.5,
+            8.25,
+            9.5
+          ],
+          "texture": "#casing"
+        },
+        "south": {
+          "uv": [
+            7.75,
+            6.5,
+            8.25,
+            9.5
+          ],
+          "texture": "#casing"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            6.5,
+            16.0,
+            9.5
+          ],
+          "texture": "#casing"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            6.5,
+            16.0,
+            9.5
+          ],
+          "texture": "#casing"
+        },
+        "up": {
+          "uv": [
+            7.75,
+            0.0,
+            8.25,
+            16.0
+          ],
+          "texture": "#casing"
+        },
+        "down": {
+          "uv": [
+            7.75,
+            0.0,
+            8.25,
+            16.0
+          ],
+          "texture": "#casing"
+        }
+      }
+    }
+  ]
+}

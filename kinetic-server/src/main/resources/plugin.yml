@@ -1,0 +1,9 @@
+name: KineticServer
+version: '${project.version}'
+main: dev.kinetic.KineticPlugin
+api-version: '26.4'
+description: Mechanical power and machines, entirely server-side.
+permissions:
+  kinetic.admin:
+    description: Give items, place the Infinite Motor, see stats.
+    default: op

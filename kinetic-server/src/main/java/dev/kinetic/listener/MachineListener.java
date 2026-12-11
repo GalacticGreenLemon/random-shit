@@ -1,0 +1,184 @@
+package dev.kinetic.listener;
+
+import dev.kinetic.item.KItem;
+import dev.kinetic.machine.Machine;
+import dev.kinetic.machine.MachineManager;
+import dev.kinetic.machine.MachineType;
+import dev.kinetic.util.Text;
+import io.papermc.paper.event.player.PlayerPickBlockEvent;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.BlockState;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.util.BoundingBox;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/** Placing, using, wrenching and creative-breaking machines. */
+public final class MachineListener implements Listener {
+    private final MachineManager manager;
+    /** Tick a player's main-hand click was handled, so the off-hand echo can be swallowed. */
+    private final Map<UUID, Integer> handled = new HashMap<>();
+
+    public MachineListener(MachineManager manager) {
+        this.manager = manager;
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onInteract(PlayerInteractEvent e) {
+        if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getClickedBlock() == null) return;
+        Player p = e.getPlayer();
+        Block clicked = e.getClickedBlock();
+        Machine target = manager.at(clicked);
+        int now = Bukkit.getCurrentTick();
+
+        if (e.getHand() == EquipmentSlot.OFF_HAND) {
+            Integer t = handled.get(p.getUniqueId());
+            if (t != null && t == now) cancel(e);
+            else if (target != null && KItem.of(e.getItem()) != null) cancel(e);
+            return;
+        }
+
+        ItemStack hand = e.getItem() == null ? ItemStack.empty() : e.getItem();
+        KItem item = KItem.of(hand);
+        boolean sneaking = p.isSneaking();
+
+        if (target != null) {
+            if (item == KItem.WRENCH) {
+                cancel(e);
+                handled.put(p.getUniqueId(), now);
+                if (sneaking) pickUp(p, target);
+                else if (target.rotate()) {
+                    manager.reoriented(target);
+                    p.playSound(target.center(), Sound.BLOCK_LEVER_CLICK, 0.6f, 1.4f);
+                }
+                p.swingMainHand();
+                return;
+            }
+            boolean placingBlock = sneaking && hand.getType().isBlock() && !hand.isEmpty();
+            if (!placingBlock && item == null && target.onUse(p, hand, sneaking)) {
+                cancel(e);
+                handled.put(p.getUniqueId(), now);
+                p.swingMainHand();
+                return;
+            }
+        }
+
+        MachineType type = MachineType.of(item);
+        if (type == null) return;
+        if (!sneaking && target == null && clicked.getType().isInteractable()) return; // let chests etc. open
+        cancel(e);
+        handled.put(p.getUniqueId(), now);
+        if (p.getGameMode() == GameMode.ADVENTURE || p.getGameMode() == GameMode.SPECTATOR) return;
+        if (type == MachineType.INFINITE_MOTOR && !p.hasPermission("kinetic.admin")) {
+            p.sendActionBar(Component.text("Only admins can place an Infinite Motor"));
+            return;
+        }
+        place(p, type, clicked, e.getBlockFace(), hand);
+    }
+
+    private static void cancel(PlayerInteractEvent e) {
+        e.setUseInteractedBlock(Event.Result.DENY);
+        e.setUseItemInHand(Event.Result.DENY);
+        e.setCancelled(true);
+    }
+
+    private void place(Player p, MachineType type, Block clicked, BlockFace face, ItemStack hand) {
+        Block target = clicked.isReplaceable() && manager.at(clicked) == null ? clicked : clicked.getRelative(face);
+        if (!target.isReplaceable() || target.getType() == Material.BARRIER) return;
+        if (target.getY() < target.getWorld().getMinHeight() || target.getY() >= target.getWorld().getMaxHeight()) return;
+        BoundingBox box = BoundingBox.of(target);
+        for (Entity ent : target.getWorld().getNearbyEntities(box, x -> x instanceof LivingEntity)) {
+            if (ent instanceof Player pl && pl.getGameMode() == GameMode.SPECTATOR) continue;
+            return; // someone is standing there
+        }
+        BlockState replaced = target.getState();
+        BlockPlaceEvent check = new BlockPlaceEvent(target, replaced, clicked, hand, p, true, EquipmentSlot.HAND);
+        Bukkit.getPluginManager().callEvent(check);
+        if (check.isCancelled() || !check.canBuild()) return;
+
+        Machine m = manager.place(type, target, clicked.equals(target) ? BlockFace.UP : face, p);
+        if (p.getGameMode() != GameMode.CREATIVE) p.getInventory().getItemInMainHand().subtract(1);
+        target.getWorld().playSound(m.center(), type.particle().createBlockData().getSoundGroup().getPlaceSound(), 1f, 0.9f);
+        p.swingMainHand();
+    }
+
+    private void pickUp(Player p, Machine m) {
+        if (p.getGameMode() == GameMode.ADVENTURE) return;
+        if (manager.checkBreak(m.block(), p).isCancelled()) return;
+        manager.destroy(m);
+        if (p.getGameMode() != GameMode.CREATIVE || !p.getInventory().containsAtLeast(m.type().item().stack(), 1)) {
+            for (ItemStack left : p.getInventory().addItem(m.type().item().stack()).values()) {
+                p.getWorld().dropItem(p.getLocation(), left);
+            }
+        }
+    }
+
+    /** Creative players break barriers directly. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent e) {
+        if (e.getBlock().getType() != Material.BARRIER || manager.isSyntheticBreak()) return;
+        Machine m = manager.at(e.getBlock());
+        if (m == null) return;
+        m.onRemoved();
+        manager.remove(m);
+        manager.markChunkDirty(m.pos());
+    }
+
+    /** Don't let buckets waterlog the barrier underneath a machine. */
+    @EventHandler(ignoreCancelled = true)
+    public void onBucket(PlayerBucketEmptyEvent e) {
+        if (manager.at(e.getBlock()) != null || manager.at(e.getBlockClicked()) != null && e.getBlock().equals(e.getBlockClicked())) {
+            e.setCancelled(true);
+        }
+    }
+
+    /** Middle-click on a machine picks its item rather than a barrier. */
+    @EventHandler(ignoreCancelled = true)
+    public void onPick(PlayerPickBlockEvent e) {
+        Machine m = manager.at(e.getBlock());
+        if (m == null) return;
+        e.setCancelled(true);
+        Player p = e.getPlayer();
+        KItem want = m.type().item();
+        PlayerInventory inv = p.getInventory();
+        for (int slot = 0; slot < 36; slot++) {
+            if (!want.matches(inv.getItem(slot))) continue;
+            if (slot < 9) {
+                inv.setHeldItemSlot(slot);
+            } else {
+                ItemStack current = inv.getItemInMainHand();
+                inv.setItemInMainHand(inv.getItem(slot));
+                inv.setItem(slot, current);
+            }
+            return;
+        }
+        if (p.getGameMode() == GameMode.CREATIVE) {
+            if (inv.getItemInMainHand().isEmpty()) inv.setItemInMainHand(want.stack());
+            else inv.addItem(want.stack());
+        } else {
+            p.sendActionBar(Text.info("You don't have a " + want.displayName()));
+        }
+    }
+}

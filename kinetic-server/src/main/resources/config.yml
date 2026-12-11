@@ -1,0 +1,26 @@
+# KineticServer configuration
+
+resource-pack:
+  # self-host: the plugin serves the pack itself on the port below (default).
+  # external:  you upload plugins/KineticServer/kinetic-pack.zip somewhere and set external-url.
+  # off:       don't send a pack (e.g. you merged it into your own server pack).
+  mode: self-host
+
+  # Port for the built-in pack web server. Players must be able to reach it,
+  # so open/forward it the same way as the game port.
+  port: 8163
+  bind-address: 0.0.0.0
+
+  # Address players download the pack from.
+  # "auto" uses whatever address the player typed to join, which works for
+  # LAN and most hosts. Set it explicitly if you're behind a proxy or tunnel.
+  public-address: auto
+
+  # Only for mode: external
+  external-url: ""
+  # SHA-1 of the hosted zip; leave empty to skip the check.
+  external-sha1: ""
+
+  # Kick players who decline the pack (without it machines are invisible).
+  required: true
+  prompt: "This server adds machines (shafts, cogs, mills, presses...) with a small resource pack."
