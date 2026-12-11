@@ -69,6 +69,10 @@ public final class Recipes {
         shaped(plugin, KItem.MACHINE_CASING, 2, new String[]{"NPN", "PAP", "NPN"},
                 Map.of('N', mat(Material.IRON_NUGGET), 'P', planks, 'A', mat(Material.ANDESITE)));
         shapeless(plugin, KItem.DEPOT, 1, casing, mat(Material.SMOOTH_STONE_SLAB));
+        shaped(plugin, KItem.BASIN, 1, new String[]{"A A", "AXA"},
+                Map.of('A', mat(Material.ANDESITE), 'X', exact(KItem.IRON_SHEET)));
+        shaped(plugin, KItem.MIXER, 1, new String[]{"G", "C", "X"},
+                Map.of('G', cog, 'C', casing, 'X', exact(KItem.IRON_SHEET)));
         shaped(plugin, KItem.SHAFT, 8, new String[]{"I", "I"}, Map.of('I', mat(Material.IRON_INGOT)));
         shaped(plugin, KItem.COGWHEEL, 2, new String[]{" P ", "PSP", " P "}, Map.of('P', planks, 'S', shaft));
         shaped(plugin, KItem.LARGE_COGWHEEL, 1, new String[]{" P ", "PCP", " P "}, Map.of('P', planks, 'C', cog));

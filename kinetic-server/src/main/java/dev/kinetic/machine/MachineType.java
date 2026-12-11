@@ -1,6 +1,7 @@
 package dev.kinetic.machine;
 
 import dev.kinetic.item.KItem;
+import dev.kinetic.machine.impl.Basin;
 import dev.kinetic.machine.impl.Clutch;
 import dev.kinetic.machine.impl.CartAssembler;
 import dev.kinetic.machine.impl.Conveyor;
@@ -18,6 +19,7 @@ import dev.kinetic.machine.impl.HandCrank;
 import dev.kinetic.machine.impl.InfiniteMotor;
 import dev.kinetic.machine.impl.MechanicalBearing;
 import dev.kinetic.machine.impl.Mill;
+import dev.kinetic.machine.impl.Mixer;
 import dev.kinetic.machine.impl.Press;
 import dev.kinetic.machine.impl.Sail;
 import dev.kinetic.machine.impl.Shaft;
@@ -55,6 +57,8 @@ public enum MachineType {
     FAN(KItem.FAN, OrientKind.FACING, Material.COPPER_BLOCK, 16, Fan::new),
     CONVEYOR(KItem.CONVEYOR, OrientKind.PLAYER_HORIZONTAL, Material.BLACK_WOOL, 10, Conveyor::new, Shape.LOW),
     DEPOT(KItem.DEPOT, OrientKind.NONE, Material.SMOOTH_STONE, 10, Depot::new, Shape.LOW),
+    BASIN(KItem.BASIN, OrientKind.NONE, Material.ANDESITE, 10, Basin::new, Shape.LOW),
+    MIXER(KItem.MIXER, OrientKind.AXIS_Y, Material.ANDESITE, 18, Mixer::new),
     FUNNEL(KItem.FUNNEL, OrientKind.FACING, Material.ANDESITE, 8, Funnel::new),
     CART_ASSEMBLER(KItem.CART_ASSEMBLER, OrientKind.NONE, Material.IRON_BLOCK, 14, CartAssembler::new);
 

@@ -65,7 +65,22 @@ def face_uv(face, frm, to):
     return [u0, v0, round(u0 + w, 3), round(v0 + h, 3)]
 
 
-def el(frm, to, tex, rot=None, faces=None, uv_full=False, tint=False):
+def pos_uv(face, frm, to):
+    """UVs taken from where the face sits in the block, so neighbouring
+    elements continue one texture instead of each showing its middle."""
+    x1, y1, z1 = frm
+    x2, y2, z2 = to
+    if face in ("north", "south"):
+        u0, u1, v0, v1 = x1, x2, 16 - y2, 16 - y1
+    elif face in ("east", "west"):
+        u0, u1, v0, v1 = z1, z2, 16 - y2, 16 - y1
+    else:
+        u0, u1, v0, v1 = x1, x2, z1, z2
+    c = lambda v: round(max(0.0, min(16.0, v)), 3)
+    return [c(u0), c(v0), c(u1), c(v1)]
+
+
+def el(frm, to, tex, rot=None, faces=None, uv_full=False, tint=False, uv_pos=False):
     """Builds a model element.
 
     tex: texture variable name for every face, or a dict mapping face names
@@ -78,7 +93,7 @@ def el(frm, to, tex, rot=None, faces=None, uv_full=False, tint=False):
         t = tex.get(f, tex.get("*"))
         if t is None:
             continue
-        uv = [0, 0, 16, 16] if uv_full else face_uv(f, frm, to)
+        uv = [0, 0, 16, 16] if uv_full else pos_uv(f, frm, to) if uv_pos else face_uv(f, frm, to)
         out["faces"][f] = {"uv": uv, "texture": "#" + t}
         if tint:
             out["faces"][f]["tintindex"] = 0
@@ -517,6 +532,56 @@ def depot_model():
             el((14.5, 8, 1.5), (16, 9, 14.5), "rim"),
         ],
     )
+
+
+def basin_model():
+    # Half a block of solid base (the collision is a bottom slab, so things
+    # thrown in land on its floor) with walls rising around it. The walls meet
+    # without overlapping, so no two faces share a plane.
+    wall = {"*": "side", "up": "rim"}
+    return model(
+        {"side": CASING, "floor": SMOOTH_STONE, "inner": ANDESITE, "rim": IRON, "particle": ANDESITE},
+        [
+            el((0, 0, 0), (16, 8, 16), {"*": "side", "up": "floor"}, uv_pos=True),
+            el((0, 8, 0), (16, 12, 2), {**wall, "south": "inner"}, uv_pos=True),
+            el((0, 8, 14), (16, 12, 16), {**wall, "north": "inner"}, uv_pos=True),
+            el((0, 8, 2), (2, 12, 14), {**wall, "east": "inner"}, uv_pos=True),
+            el((14, 8, 2), (16, 12, 14), {**wall, "west": "inner"}, uv_pos=True),
+        ],
+    )
+
+
+def mixer_body():
+    return [
+        el((0, 7, 0), (16, 8.5, 16), "trim"),
+        el((1, 8.5, 1), (15, 15, 15), "casing"),
+        el((0, 15, 0), (16, 16, 16), {"*": "casing", "up": "top"}),
+    ]
+
+
+def mixer_head():
+    # A whisk: two crossed loops under a collar, on a rod long enough to stay
+    # inside the housing when the head drops into the basin. Bars only touch
+    # end to end, so no faces overlap.
+    return [
+        # loop across X
+        el((2.5, 0, 7.5), (3.5, 6, 8.5), "whisk"),
+        el((12.5, 0, 7.5), (13.5, 6, 8.5), "whisk"),
+        el((3.5, 0, 7.5), (12.5, 1, 8.5), "whisk"),
+        el((3.5, 5, 7.5), (12.5, 6, 8.5), "whisk"),
+        # loop across Z, its bottom bar a step higher so the two never share a face
+        el((7.5, 1, 2.5), (8.5, 5, 3.5), "whisk"),
+        el((7.5, 1, 12.5), (8.5, 5, 13.5), "whisk"),
+        el((7.5, 1, 3.5), (8.5, 2, 12.5), "whisk"),
+        el((7.5, 4, 3.5), (8.5, 5, 12.5), "whisk"),
+        el((6, 6, 6), (10, 7.5, 10), "collar"),
+        el((7, 7.5, 7), (9, 15.5, 9), "rod"),
+        el((7, 2, 7), (9, 4, 9), "rod"),
+    ]
+
+
+MIXER_TEX = {"casing": CASING, "top": SPRUCE_LOG_TOP, "trim": COPPER, "whisk": IRON, "collar": ANDESITE,
+             "rod": AXLE, "particle": CASING}
 
 
 # ---------------------------------------------------------------------------
@@ -964,6 +1029,7 @@ def main():
     block_model("cart_assembler", cart_assembler_model("minecraft:block/redstone_lamp"))
     block_model("cart_assembler_on", cart_assembler_model("minecraft:block/redstone_lamp_on"))
     block_model("depot", depot_model())
+    block_model("basin", basin_model())
     block_model("sail", model(SAIL_TEX, sail_elements(upright=True)), dyed=True)
     block_model("shaft_half_neg", shaft_half(0, 8))
     block_model("shaft_half_pos", shaft_half(8, 16))
@@ -1002,6 +1068,7 @@ def main():
         "drill": (DRILL_TEX, {"body": drill_body(), "head": drill_head()}, False),
         "fan": (FAN_TEX, {"casing": fan_casing(), "blades": fan_blades()}, False),
         "saw": (SAW_TEX, {"body": saw_body(), "blade": saw_blade()}, False),
+        "mixer": (MIXER_TEX, {"body": mixer_body(), "head": mixer_head()}, False),
     }
     for name, (tex, parts, big) in multipart.items():
         combined = []

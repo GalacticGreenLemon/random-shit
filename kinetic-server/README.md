@@ -162,7 +162,9 @@ online (assemblers placed by `/kinetic place` have no owner, and their carts alw
 | Industrial Fan | Pushes or pulls entities. Air through **lava, fire or a lit campfire** smelts items in the flow; air through **water** washes them (gravel → flint + iron nuggets, concrete powder → concrete, dyed wool → white...). |
 | Conveyor Belt | Half a block tall. Carries items, mobs and players. Delivers into chests, hoppers, furnaces, mills and depots at the end. Belts in a line drive each other. |
 | Depot | Half-height stand that holds one stack. Right-click to put items on or take them off; items dropped on it or delivered by a belt land on it. A press above works on it, and the results wait on the depot. |
-| Funnel | Needs no power. Place it against a chest, furnace, depot or machine: it takes items out and puts them in front of it (into a chest or machine, onto a belt, or onto the ground). Right-click with an empty hand to flip it: it then pulls items lying in front of it into what's behind. Redstone pauses it. |
+| Basin | Needs no power. Half a block tall: items dropped or thrown in land on its floor, and belts, funnels and right-clicks put items in too. A **Mechanical Mixer** above it works on what it holds. Finished items go straight into a chest or depot underneath, or wait in the basin for a funnel (or an empty hand) to take them out. |
+| Mechanical Mixer | Sits on top of a basin and stirs its contents into anything a **shapeless** crafting recipe makes from them: dyes (red + yellow → orange), concrete powder, books, fire charges, stews, mossy cobblestone, even shapeless machine recipes. It also makes two things crafting can't: 4 dirt + a water bucket → 4 mud, and 2 sand + 2 gravel + a water bucket → 4 clay balls (the bucket comes back empty). One batch at a time, longer for recipes with more ingredients (about 4 s for concrete powder at 32 RPM). Power from above or from meshing cogwheels. 4 SU/RPM. |
+| Funnel | Needs no power. Place it against a chest, furnace, depot, basin or machine: it takes items out and puts them in front of it (into a chest or machine, onto a belt, or onto the ground). Right-click with an empty hand to flip it: it then pulls items lying in front of it into what's behind. Redstone pauses it. |
 | Cart Assembler | Needs no rotation. Goes under a rail. Powered by redstone, it loads the build above the rail onto the next minecart; unpowered, it stops a loaded cart and unloads it. See [Minecart contraptions](#minecart-contraptions). |
 | Wrench | Right-click: rotate a machine. Sneak + right-click: pick it up. |
 | Machine Casing, Iron/Copper/Gold Sheet | Crafting materials. |
@@ -198,6 +200,8 @@ All recipes are in the recipe book (players learn them on join).
 | Cart Assembler | rail / machine casing / redstone, stacked vertically |
 | 4× Conveyor Belt | 3 dried kelp on top, shaft / casing / shaft below |
 | Depot | machine casing + smooth stone slab (shapeless) |
+| Basin | andesite in a U shape (`A _ A` / `A X A`) with an iron sheet in the bottom middle |
+| Mechanical Mixer | cogwheel / machine casing / iron sheet, stacked vertically |
 | Wrench | nugget _ nugget / _ ingot _ / _ stick _ |
 
 Sheets only come from the Power Press, so a press comes before drills and fans.
@@ -271,11 +275,19 @@ With a vanilla 26.4 client joining that server:
   and a saw on a cart boring through stone, cobblestone and dirt across the track (the cart
   waits for each block), felling a tree beside it, and drilling again after the curve; a
   parked cart with a bearing and a drill surviving a restart, then drilling and unloading
+- a mixer over a basin making red concrete powder (a funnel moved it into a chest) and 64 lime
+  concrete powder in a row; another making mud with its output and the empty bucket dropping
+  into a chest below; orange dye from red and yellow; a book; items shown lying in the basin;
+  right-clicking leather into a basin and taking everything out with an empty hand; basin
+  contents surviving a restart
 - belt arrows pointing the way things move, and close-ups of cogwheels, the large cogwheel,
   crushing wheels and the saw with no flickering faces
 
 ## Changelog
 
+- **0.10.0**: **Mechanical Mixer** and **Basin**: mix anything a shapeless crafting recipe
+  makes (dyes, concrete powder, books...), plus mud and clay with a water bucket. Funnels
+  can take finished items out of a basin.
 - **0.9.0**: minecarts carry machines: windmill bearings keep turning their sails, mechanical
   bearings turn with the cart's wheels, and drills and saws mine and cut what the cart runs
   into (the cart waits while they work). Unloading puts them back still assembled.
@@ -312,6 +324,6 @@ With a vanilla 26.4 client joining that server:
 
 ## Ideas for next
 
-Mixer and basin, Deployer-style "use item" arm, belts that span multiple blocks, item vault,
+Deployer-style "use item" arm, belts that span multiple blocks, item vault,
 steam engine, drills and saws on bearing builds (a tunnel bore), more machines that work on
 carts (harvesters, ploughs, storage for what drills dig up), a pondering-style guide book.

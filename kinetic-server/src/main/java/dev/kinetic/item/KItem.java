@@ -46,6 +46,8 @@ public enum KItem {
     FAN("Industrial Fan", Text.BRASS, "Blows (or sucks) along its facing.", "Through lava or fire: smelts items.", "Through water: washes items.", "Uses 2 SU/RPM."),
     CONVEYOR("Conveyor Belt", Text.BRASS, "Moves anything on top of it.", "Delivers into chests and machines.", "Uses 1 SU/RPM per segment."),
     DEPOT("Depot", Text.BRASS, "Holds a stack of items.", "A Power Press directly above works on it.", "Right-click to put items on or take them off."),
+    BASIN("Basin", Text.BRASS, "Holds items for a Mechanical Mixer above it.", "Drop, convey or right-click items in.", "Finished items go into a chest below,", "or take them out with a funnel or by hand."),
+    MIXER("Mechanical Mixer", Text.BRASS, "Put it on top of a Basin. Mixes what's in", "the basin by any shapeless crafting recipe:", "dyes, concrete powder, books and more.", "Power from above or meshing cogwheels.", "Uses 4 SU/RPM."),
     FUNNEL("Funnel", Text.BRASS, "Place it on a chest, depot or machine.", "Takes items out and puts them in front;", "right-click to make it put items in instead.", "Redstone pauses it. Needs no power."),
     CART_ASSEMBLER("Cart Assembler", Text.BRASS, "Put it under a rail. Powered by redstone,", "a minecart rolling over picks up the build", "standing on the rail above. Unpowered,", "a loaded minecart stops and unloads here."),
     WRENCH("Wrench", NamedTextColor.WHITE, "Right-click a machine to rotate it.", "Sneak + right-click to pick it up.", "Hold it to read speed and stress."),

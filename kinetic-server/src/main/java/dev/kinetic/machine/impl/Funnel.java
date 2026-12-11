@@ -2,6 +2,7 @@ package dev.kinetic.machine.impl;
 
 import dev.kinetic.machine.DisplayPart;
 import dev.kinetic.machine.ItemAcceptor;
+import dev.kinetic.machine.ItemSource;
 import dev.kinetic.machine.Machine;
 import dev.kinetic.machine.MachineManager;
 import dev.kinetic.machine.MachineType;
@@ -109,6 +110,7 @@ public class Funnel extends Machine {
             boolean pressAbove = manager.at(back.getRelative(BlockFace.UP)) instanceof Press;
             return depot.extract(max, !pressAbove);
         }
+        if (m instanceof ItemSource source) return source.extract(max);
         if (m != null) return null;
         if (!(back.getState(false) instanceof Container c)) return null;
         Inventory inv = c.getInventory();
@@ -135,6 +137,10 @@ public class Funnel extends Machine {
     }
 
     private void giveBack(ItemStack stack) {
+        if (manager.at(back()) instanceof ItemSource source) {
+            source.restore(stack);
+            return;
+        }
         ItemStack left = ItemMoves.insert(manager, back(), stack);
         if (left != null) ItemMoves.drop(center(), left);
     }
