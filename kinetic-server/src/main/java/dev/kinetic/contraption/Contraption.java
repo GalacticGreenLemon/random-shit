@@ -19,6 +19,8 @@ import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.Barrel;
+import org.bukkit.block.Chest;
 import org.bukkit.block.TileState;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.BlockDisplay;
@@ -51,9 +53,18 @@ public final class Contraption {
      * One block, as an offset from the bearing. A sail has {@code sail} set to
      * the way it faces (and no block data: it is drawn from its model).
      */
-    public record Piece(Vector3i offset, BlockData data, BlockFace sail, Color color) {
+    public record Piece(Vector3i offset, BlockData data, BlockFace sail, Color color, ItemStack[] contents) {
         Piece(Vector3i offset, BlockData data) {
-            this(offset, data, null, null);
+            this(offset, data, null, null, null);
+        }
+
+        Piece(Vector3i offset, BlockFace sail, Color color) {
+            this(offset, null, sail, color, null);
+        }
+
+        /** A chest or barrel, with what's in it (a live array: drills fill it as it rides). */
+        Piece(Vector3i offset, BlockData data, ItemStack[] contents) {
+            this(offset, data, null, null, contents);
         }
 
         boolean isSail() {
@@ -129,17 +140,29 @@ public final class Contraption {
 
     // ---------------------------------------------------------------- assembly
 
-    /** Whether a block can be part of a contraption (and machines too, on a minecart). */
-    private static boolean movable(MachineManager manager, Block b, boolean machinesToo) {
+    /** Machines a bearing's build can take along: the ones that work by moving. */
+    public static final Set<MachineType> ON_BEARINGS = Set.of(MachineType.DRILL, MachineType.SAW, MachineType.HARVESTER);
+
+    /** Whether a block can be part of a contraption (with the given machines allowed along). */
+    private static boolean movable(MachineManager manager, Block b, Set<MachineType> machinesAllowed) {
         Material m = b.getType();
         if (m.isAir() || b.isLiquid() || b.isReplaceable()) return false;
         if (MachineType.Shape.isMachineBlock(m)) {
             Machine machine = manager.at(b);
-            return machine instanceof Sail || machinesToo && machine != null && CarriedMachine.CARRIABLE.contains(machine.type());
+            return machine instanceof Sail || machine != null && machinesAllowed.contains(machine.type());
         }
         if (m.getHardness() < 0) return false; // bedrock, barriers, portals, command blocks
-        // Chests, signs, banners...: their contents and text would be lost.
+        if (storage(b) != null) return true;
+        // Signs, banners, furnaces...: their text and contents would be lost.
         return !(b.getState(false) instanceof TileState);
+    }
+
+    /** The inventory a chest or barrel keeps (each half of a double chest its own), or null. */
+    private static org.bukkit.inventory.Inventory storage(Block b) {
+        var state = b.getState(false);
+        if (state instanceof Chest chest) return chest.getBlockInventory();
+        if (state instanceof Barrel barrel) return barrel.getInventory();
+        return null;
     }
 
     /**
@@ -148,18 +171,18 @@ public final class Contraption {
      * takes them out of the world.
      */
     public static Result assemble(MachineManager manager, Block bearing, BlockFace facing, int maxBlocks, Player player) {
-        return assemble(manager, bearing, facing, maxBlocks, player, false);
+        return assemble(manager, bearing, facing, maxBlocks, player, ON_BEARINGS);
     }
 
     /**
-     * Like {@link #assemble(MachineManager, Block, BlockFace, int, Player)};
-     * with {@code machinesToo}, bearings (and the builds turning on them),
-     * drills and saws come along as well (for minecarts).
+     * Like {@link #assemble(MachineManager, Block, BlockFace, int, Player)},
+     * taking along the machines in {@code machinesAllowed} (a minecart takes
+     * bearings with their builds, too).
      */
     public static Result assemble(MachineManager manager, Block bearing, BlockFace facing, int maxBlocks, Player player,
-                                  boolean machinesToo) {
+                                  Set<MachineType> machinesAllowed) {
         Block start = bearing.getRelative(facing);
-        if (!movable(manager, start, machinesToo)) return Result.fail("Build something on the front of the bearing first");
+        if (!movable(manager, start, machinesAllowed)) return Result.fail("Build something on the front of the bearing first");
         World world = bearing.getWorld();
         List<Block> found = new ArrayList<>();
         Set<Block> seen = new HashSet<>();
@@ -182,7 +205,7 @@ public final class Contraption {
                     return Result.fail("It reaches into an unloaded area");
                 }
                 Block n = world.getBlockAt(nx, ny, nz);
-                if (seen.add(n) && movable(manager, n, machinesToo)) queue.add(n);
+                if (seen.add(n) && movable(manager, n, machinesAllowed)) queue.add(n);
             }
         }
         if (player != null) {
@@ -198,7 +221,7 @@ public final class Contraption {
             Vector3i offset = new Vector3i(b.getX() - bearing.getX(), b.getY() - bearing.getY(), b.getZ() - bearing.getZ());
             Machine machine = manager.at(b);
             if (machine instanceof Sail sail) {
-                pieces.add(new Piece(offset, null, sail.facing(), sail.color()));
+                pieces.add(new Piece(offset, sail.facing(), sail.color()));
                 manager.remove(sail);
                 manager.markChunkDirty(sail.pos());
             } else if (machine != null) {
@@ -212,7 +235,15 @@ public final class Contraption {
                 manager.remove(machine);
                 manager.markChunkDirty(machine.pos());
             } else {
-                pieces.add(new Piece(offset, b.getBlockData()));
+                org.bukkit.inventory.Inventory inv = storage(b);
+                if (inv != null) {
+                    ItemStack[] contents = inv.getContents();
+                    for (int i = 0; i < contents.length; i++) if (contents[i] != null) contents[i] = contents[i].clone();
+                    inv.clear();
+                    pieces.add(new Piece(offset, b.getBlockData(), contents));
+                } else {
+                    pieces.add(new Piece(offset, b.getBlockData()));
+                }
             }
         }
         // Without physics, so torches and the like don't pop off on the way out.
@@ -225,6 +256,11 @@ public final class Contraption {
      * A block whose spot is now taken drops as an item instead.
      */
     public void disassemble(MachineManager manager, Block bearing, double angle) {
+        disassemble(manager, bearing, angle, null);
+    }
+
+    /** Like {@link #disassemble(MachineManager, Block, double)}; bearings put back keep {@code owner} for their tools. */
+    public void disassemble(MachineManager manager, Block bearing, double angle, java.util.UUID owner) {
         despawn();
         int quarters = (int) Math.floorMod(Math.round(angle / 90.0), 4L);
         World world = bearing.getWorld();
@@ -246,18 +282,22 @@ public final class Contraption {
             BlockData data = BlockRotation.rotate(p.data(), axis, quarters);
             if (free) {
                 target.setBlockData(data, false);
+                org.bukkit.inventory.Inventory inv = p.contents() == null ? null : storage(target);
+                if (inv != null) inv.setContents(p.contents());
+                else if (p.contents() != null) dropContents(p, target.getLocation().add(0.5, 0.5, 0.5));
             } else {
                 Material item = data.getPlacementMaterial();
                 if (item.isItem() && !item.isAir()) {
                     world.dropItemNaturally(target.getLocation().add(0.5, 0.5, 0.5), new ItemStack(item));
                 }
+                dropContents(p, target.getLocation().add(0.5, 0.5, 0.5));
             }
         }
-        for (CarriedMachine m : machines) placeBack(manager, m, bearing, quarters);
+        for (CarriedMachine m : machines) placeBack(manager, m, bearing, quarters, owner);
     }
 
     /** Puts a carried machine back (turned with the rest), with a bearing's build still turning on it. */
-    private void placeBack(MachineManager manager, CarriedMachine m, Block anchor, int quarters) {
+    private void placeBack(MachineManager manager, CarriedMachine m, Block anchor, int quarters, java.util.UUID owner) {
         World world = anchor.getWorld();
         Vector3i o = BlockRotation.rotate(m.offset, axis, quarters);
         int y = anchor.getY() + o.y;
@@ -278,7 +318,7 @@ public final class Contraption {
             Vector3f a = Orient.axisVector(m.sub.axis);
             Vector3i turned = BlockRotation.rotate(new Vector3i((int) a.x, (int) a.y, (int) a.z), axis, quarters);
             int sign = turned.x + turned.y + turned.z;
-            bearingMachine.attach(m.sub.rotated(axis, quarters), m.angle * sign);
+            bearingMachine.attach(m.sub.rotated(axis, quarters), m.angle * sign, owner);
         }
     }
 
@@ -287,13 +327,15 @@ public final class Contraption {
         List<Piece> turned = new ArrayList<>(pieces.size());
         for (Piece p : pieces) {
             Vector3i o = BlockRotation.rotate(p.offset(), around, quarters);
-            if (p.isSail()) turned.add(new Piece(o, null, BlockRotation.rotate(p.sail(), around, quarters), p.color()));
-            else turned.add(new Piece(o, BlockRotation.rotate(p.data(), around, quarters)));
+            if (p.isSail()) turned.add(new Piece(o, BlockRotation.rotate(p.sail(), around, quarters), p.color()));
+            else turned.add(new Piece(o, BlockRotation.rotate(p.data(), around, quarters), p.contents()));
         }
         Vector3f a = Orient.axisVector(axis);
         Vector3i v = BlockRotation.rotate(new Vector3i((int) a.x, (int) a.y, (int) a.z), around, quarters);
         Axis newAxis = v.x != 0 ? Axis.X : v.y != 0 ? Axis.Y : Axis.Z;
-        return new Contraption(newAxis, turned);
+        List<CarriedMachine> turnedMachines = new ArrayList<>(machines.size());
+        for (CarriedMachine m : machines) turnedMachines.add(m.rotated(around, quarters));
+        return new Contraption(newAxis, turned, turnedMachines);
     }
 
     /** Drops every block (and machine) as items at {@code at}. */
@@ -308,8 +350,96 @@ public final class Contraption {
             }
             Material item = p.data().getPlacementMaterial();
             if (item.isItem() && !item.isAir()) world.dropItemNaturally(at, new ItemStack(item));
+            dropContents(p, at);
         }
         for (CarriedMachine m : machines) m.drop(at);
+    }
+
+    private static void dropContents(Piece p, Location at) {
+        if (p.contents() == null) return;
+        for (ItemStack s : p.contents()) if (s != null && !s.isEmpty()) at.getWorld().dropItemNaturally(at, s);
+    }
+
+    // ----------------------------------------------------------------- storage
+
+    /** Whether a chest or barrel rides along (on this build or one turning on it). */
+    public boolean hasStorage() {
+        for (Piece p : pieces) if (p.contents() != null) return true;
+        for (CarriedMachine m : machines) if (m.sub != null && m.sub.hasStorage()) return true;
+        return false;
+    }
+
+    /** Puts items into the chests and barrels riding along. Returns what didn't fit, or null. */
+    public ItemStack store(ItemStack stack) {
+        ItemStack left = stack.clone();
+        for (Piece p : pieces) {
+            if (p.contents() == null) continue;
+            ItemStack[] c = p.contents();
+            for (int i = 0; i < c.length && left.getAmount() > 0; i++) {
+                if (c[i] == null || !c[i].isSimilar(left)) continue;
+                int move = Math.min(c[i].getMaxStackSize() - c[i].getAmount(), left.getAmount());
+                if (move <= 0) continue;
+                c[i].add(move);
+                left.subtract(move);
+            }
+            for (int i = 0; i < c.length && left.getAmount() > 0; i++) {
+                if (c[i] != null && !c[i].isEmpty()) continue;
+                int move = Math.min(left.getMaxStackSize(), left.getAmount());
+                c[i] = left.asQuantity(move);
+                left.subtract(move);
+            }
+            if (left.getAmount() <= 0) return null;
+        }
+        for (CarriedMachine m : machines) {
+            if (m.sub == null) continue;
+            left = m.sub.store(left);
+            if (left == null) return null;
+        }
+        return left;
+    }
+
+    /** Where drops from tools on this build go: into its chests, the rest on the ground at {@code at}. */
+    java.util.function.Consumer<ItemStack> sink(Location at) {
+        if (!hasStorage()) return null;
+        return s -> {
+            ItemStack left = store(s);
+            if (left != null) at.getWorld().dropItemNaturally(at, left);
+        };
+    }
+
+    /** Whether any drills, saws or harvesters ride on it. */
+    public boolean hasTools() {
+        for (CarriedMachine m : machines) if (m.isTool()) return true;
+        return false;
+    }
+
+    /**
+     * Runs the tools on a bearing's build: each works on what's in front of
+     * it at the build's angle {@code angle}. {@code at} is the bearing's
+     * centre. Returns true while any is busy breaking a block (the bearing
+     * waits for it).
+     */
+    public boolean workTools(MachineManager manager, Location at, double angle, Player owner, boolean admin,
+                             boolean turning, long tick) {
+        CarriedMachine.Frame frame = frame(angle);
+        java.util.function.Consumer<ItemStack> sink = sink(at);
+        boolean working = false;
+        for (CarriedMachine m : machines) {
+            if (!m.isTool()) continue;
+            if (turning || working) {
+                working |= m.work(manager, at, frame, owner, admin, tick, sink);
+            } else {
+                // Not turning: still finish a block already started.
+                working |= m.busy() && m.work(manager, at, frame, owner, admin, tick, sink);
+            }
+            m.rpm = turning || working ? 48 : 0;
+        }
+        return working;
+    }
+
+    /** Turns the carried machines' own parts (drill heads) one tick without sending anything. */
+    public void advanceMachines() {
+        for (CarriedMachine m : machines) m.advance();
     }
 
     // ---------------------------------------------------------------- visuals
@@ -334,8 +464,11 @@ public final class Contraption {
         return new Transformation(corner, q, new Vector3f(1), new Quaternionf());
     }
 
-    public void spawn(Location pivot, double angle) {
+    /** Spawns the build around a bearing's centre, with any machines on it. */
+    public void spawn(MachineManager manager, Location pivot, double angle) {
         spawn(pivot, null, angle);
+        CarriedMachine.Frame frame = frame(angle);
+        for (CarriedMachine m : machines) m.spawn(manager, pivot, null, frame);
     }
 
     /**
@@ -345,12 +478,14 @@ public final class Contraption {
     public void spawnRiding(MachineManager manager, org.bukkit.entity.Entity vehicle, double angle) {
         spawn(vehicle.getLocation(), vehicle, new Quaternionf().fromAxisAngleDeg(Orient.axisVector(axis), (float) angle), shift);
         CarriedMachine.Frame frame = frame(angle);
-        for (CarriedMachine m : machines) m.spawn(manager, vehicle, frame);
+        for (CarriedMachine m : machines) m.spawn(manager, vehicle.getLocation(), vehicle, frame);
     }
 
     /** Spawns the displays riding {@code vehicle}, turned by {@code q} and moved by {@code shift} (a build on a carried bearing). */
-    void spawnRiding(org.bukkit.entity.Entity vehicle, Quaternionf q, Vector3f shift) {
+    void spawnRiding(MachineManager manager, org.bukkit.entity.Entity vehicle, Quaternionf q, Vector3f shift) {
         spawn(vehicle.getLocation(), vehicle, q, shift);
+        CarriedMachine.Frame frame = new CarriedMachine.Frame(q, new Vector3f(pivot), shift);
+        for (CarriedMachine m : machines) m.spawn(manager, vehicle.getLocation(), vehicle, frame);
     }
 
     private CarriedMachine.Frame frame(double angle) {
@@ -395,9 +530,6 @@ public final class Contraption {
     /** Turns every block (and carried machine) to {@code angle} degrees, animated over {@code ticks}. */
     public void rotate(double angle, int ticks) {
         moveTo(new Quaternionf().fromAxisAngleDeg(Orient.axisVector(axis), (float) angle), shift, ticks);
-        if (machines.isEmpty()) return;
-        CarriedMachine.Frame frame = frame(angle);
-        for (CarriedMachine m : machines) m.pushAhead(frame, ticks);
     }
 
     /** Sends every block display a new turn and offset, animated over {@code ticks}. */
@@ -409,6 +541,15 @@ public final class Contraption {
             d.setInterpolationDuration(ticks);
             d.setTransformation(transformation(pieces.get(i), q, shift));
         }
+        if (machines.isEmpty()) return;
+        CarriedMachine.Frame frame = new CarriedMachine.Frame(q, new Vector3f(pivot), shift);
+        for (CarriedMachine m : machines) m.pushAhead(frame, ticks);
+    }
+
+    /** One tick for the machines on a build turning on a carried bearing, while that bearing stands still. */
+    void tickMachines(Quaternionf q, Vector3f shift) {
+        CarriedMachine.Frame frame = new CarriedMachine.Frame(q, new Vector3f(pivot), shift);
+        for (CarriedMachine m : machines) m.tick(frame);
     }
 
     /** One tick for the carried machines: they turn at their speed, the build turned to {@code angle}. */
@@ -446,6 +587,9 @@ public final class Contraption {
                     ? "sail:" + p.sail().name() + ":" + (p.color() == null ? "-" : Integer.toString(p.color().asRGB()))
                     : p.data().getAsString();
             out.add(p.offset().x + "," + p.offset().y + "," + p.offset().z + ";" + what);
+            if (p.contents() != null) {
+                out.add("+" + java.util.Base64.getEncoder().encodeToString(ItemStack.serializeItemsAsBytes(p.contents())));
+            }
         }
         for (CarriedMachine m : machines) m.serialize(out);
         return out;
@@ -457,6 +601,19 @@ public final class Contraption {
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i);
             if (line.startsWith(">")) continue; // a carried bearing's build, read with the bearing
+            if (line.startsWith("+")) {
+                // The contents of the chest or barrel on the line before.
+                if (!pieces.isEmpty() && pieces.getLast().data() != null) {
+                    try {
+                        ItemStack[] contents = ItemStack.deserializeItemsFromBytes(java.util.Base64.getDecoder().decode(line.substring(1)));
+                        Piece last = pieces.removeLast();
+                        pieces.add(new Piece(last.offset(), last.data(), contents));
+                    } catch (RuntimeException ignored) {
+                        // unreadable contents: the chest comes back empty
+                    }
+                }
+                continue;
+            }
             int semi = line.indexOf(';');
             if (semi < 0) continue;
             String[] xyz = line.substring(0, semi).split(",");
@@ -482,7 +639,7 @@ public final class Contraption {
                 if (what.startsWith("sail:")) {
                     String[] parts = what.split(":");
                     Color color = parts.length > 2 && !parts[2].equals("-") ? Color.fromRGB(Integer.parseInt(parts[2])) : null;
-                    pieces.add(new Piece(offset, null, BlockFace.valueOf(parts[1]), color));
+                    pieces.add(new Piece(offset, BlockFace.valueOf(parts[1]), color));
                     continue;
                 }
                 pieces.add(new Piece(offset, Bukkit.createBlockData(what)));

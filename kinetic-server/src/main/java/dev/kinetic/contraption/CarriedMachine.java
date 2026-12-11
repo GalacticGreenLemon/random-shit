@@ -8,6 +8,7 @@ import dev.kinetic.machine.Network;
 import dev.kinetic.machine.impl.Saw;
 import dev.kinetic.util.Orient;
 import dev.kinetic.util.Pos;
+import org.bukkit.Axis;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -30,6 +31,7 @@ import org.joml.Vector3i;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * A machine riding a minecart as part of its build. It is drawn from its own
@@ -40,7 +42,7 @@ import java.util.Set;
 public final class CarriedMachine {
     /** Machines a minecart can carry. */
     public static final Set<MachineType> CARRIABLE = Set.of(
-            MachineType.WINDMILL, MachineType.MECHANICAL_BEARING, MachineType.DRILL, MachineType.SAW);
+            MachineType.WINDMILL, MachineType.MECHANICAL_BEARING, MachineType.DRILL, MachineType.SAW, MachineType.HARVESTER);
     private static final ItemStack PICKAXE = new ItemStack(Material.IRON_PICKAXE);
     /** Biggest turn sent as one animation step (the client moves things in straight lines between steps). */
     private static final double MAX_STEP = 12;
@@ -53,6 +55,10 @@ public final class CarriedMachine {
     boolean reverse;
     double angle;
     double rpm;
+    /** A bearing boring through from a cart: ticks left of the turn it makes before the cart goes on. */
+    int sweep;
+    /** The speed it bores at while the cart waits. */
+    double boreRpm = 16;
 
     private List<DisplayPart> parts = List.of();
     private final List<ItemDisplay> displays = new ArrayList<>();
@@ -79,19 +85,36 @@ public final class CarriedMachine {
         return type;
     }
 
+    /** Drills, saws and harvesters: they work on what they move into. */
     public boolean isTool() {
-        return type == MachineType.DRILL || type == MachineType.SAW;
+        return type == MachineType.DRILL || type == MachineType.SAW || type == MachineType.HARVESTER;
+    }
+
+    /** Whether it's part way through breaking a block. */
+    boolean busy() {
+        return target != null && progress > 0;
+    }
+
+    /** A copy turned by whole quarter turns around {@code around} (with any build on it). */
+    CarriedMachine rotated(Axis around, int quarters) {
+        CarriedMachine m = new CarriedMachine(BlockRotation.rotate(offset, around, quarters), type,
+                BlockRotation.rotate(facing, around, quarters), sub == null ? null : sub.rotated(around, quarters), reverse, angle);
+        m.rpm = rpm;
+        return m;
     }
 
     // ----------------------------------------------------------------- visuals
 
-    void spawn(MachineManager manager, Entity vehicle, Frame frame) {
+    /**
+     * Spawns its displays at {@code at}: riding {@code vehicle} (a minecart),
+     * or standing still there (a bearing's centre) if it's null.
+     */
+    void spawn(MachineManager manager, Location at, Entity vehicle, Frame frame) {
         despawn();
-        Machine model = type.create(manager, Pos.of(vehicle.getLocation().getBlock()));
+        Machine model = type.create(manager, Pos.of(at.getBlock()));
         model.setFacing(facing);
         parts = model.partsForDrawing();
         spinAxis = model.spinAxisVector();
-        Location at = vehicle.getLocation();
         for (DisplayPart part : parts) {
             ItemDisplay d = at.getWorld().spawn(at, ItemDisplay.class, e -> {
                 e.setItemStack(part.displayStack());
@@ -104,10 +127,10 @@ public final class CarriedMachine {
                 e.addScoreboardTag(MachineManager.PART_TAG);
                 e.setTransformation(partTransformation(part, frame, angle));
             });
-            vehicle.addPassenger(d);
+            if (vehicle != null) vehicle.addPassenger(d);
             displays.add(d);
         }
-        if (sub != null) sub.spawnRiding(vehicle, subRotation(frame, angle), subShift(frame));
+        if (sub != null && vehicle != null) sub.spawnRiding(manager, vehicle, subRotation(frame, angle), subShift(frame));
         untilPush = 0;
     }
 
@@ -141,10 +164,21 @@ public final class CarriedMachine {
         untilPush = Math.max(1, ticks);
     }
 
+    /** Turns its own parts by one tick at {@code rpm}, without sending anything (something else pushes them). */
+    void advance() {
+        angle = (angle + rpm * Network.DEGREES_PER_TICK_PER_RPM) % 360000;
+    }
+
     /** Turns by one tick at {@code rpm} and keeps the animation going. */
     void tick(Frame frame) {
         double perTick = rpm * Network.DEGREES_PER_TICK_PER_RPM;
         angle = (angle + perTick) % 360000;
+        if (sub != null && !sub.machines().isEmpty()) {
+            // Tools on the build: while the bearing stands still they animate themselves;
+            // while it turns, its own steps carry them along.
+            if (perTick == 0) sub.tickMachines(subRotation(frame, angle), subShift(frame));
+            else sub.advanceMachines();
+        }
         if (perTick == 0) {
             untilPush = 0;
             return;
@@ -172,6 +206,18 @@ public final class CarriedMachine {
         return new Quaternionf(frame.rotation()).mul(new Quaternionf().fromAxisAngleDeg(spinAxis, (float) a));
     }
 
+    /** Where this (a bearing) has its centre in the world, for the tools on its build. */
+    Location subAnchor(Location cartAt, Frame frame) {
+        Vector3f c = centre(frame);
+        new Quaternionf(frame.rotation()).transform(c);
+        return cartAt.clone().add(c.x, c.y, c.z);
+    }
+
+    /** How the build on this bearing is turned, for its tools to find what's in front of them. */
+    Frame subFrame(Frame frame) {
+        return new Frame(subRotation(frame, angle), new Vector3f(0.5f), subShift(frame));
+    }
+
     /** Where the bearing's centre sits, for its build (which turns around the bearing's centre). */
     private Vector3f subShift(Frame frame) {
         Vector3f c = centre(frame);
@@ -188,12 +234,31 @@ public final class CarriedMachine {
      * about protection; nothing is broken without them online), unless the
      * cart was loaded by an assembler an admin placed by command ({@code admin}).
      */
-    boolean work(MachineManager manager, Location at, Frame frame, Player owner, boolean admin, long tick) {
+    boolean work(MachineManager manager, Location at, Frame frame, Player owner, boolean admin, long tick,
+                 Consumer<ItemStack> sink) {
         Vector3f p = centre(frame).add(facing.getModX(), facing.getModY(), facing.getModZ());
         new Quaternionf(frame.rotation()).transform(p);
         World w = at.getWorld();
         Block b = w.getBlockAt((int) Math.floor(at.getX() + p.x), (int) Math.floor(at.getY() + p.y),
                 (int) Math.floor(at.getZ() + p.z));
+        if (type == MachineType.HARVESTER) {
+            // The space it's moving through and the one it faces (the ground below, say).
+            Vector3f c = centre(frame);
+            new Quaternionf(frame.rotation()).transform(c);
+            Block own = w.getBlockAt((int) Math.floor(at.getX() + c.x), (int) Math.floor(at.getY() + c.y),
+                    (int) Math.floor(at.getZ() + c.z));
+            if (owner == null && !admin) return false;
+            Consumer<ItemStack> out = sink != null ? sink : s -> w.dropItemNaturally(b.getLocation().add(0.5, 0.5, 0.5), s);
+            for (Block x : new Block[]{own, b}) {
+                if (manager.at(x) != null) continue;
+                if (owner != null && !x.equals(refused) && Harvesting.ripe(x) && manager.checkBreak(x, owner).isCancelled()) {
+                    refused = x;
+                    continue;
+                }
+                if (!x.equals(refused)) Harvesting.harvest(x, out);
+            }
+            return false;
+        }
         if (tick % 10 == 0) hurt(b);
         if (owner == null && !admin || !breakable(manager, b)) {
             stop();
@@ -219,8 +284,8 @@ public final class CarriedMachine {
         }
         if (progress >= needed) {
             sendStage(b, -1);
-            if (type == MachineType.SAW) Saw.cut(b);
-            else b.breakNaturally(PICKAXE, true, true);
+            if (type == MachineType.SAW) Saw.cut(b, sink);
+            else Harvesting.take(b, PICKAXE, sink);
             target = null;
             targetType = null;
             progress = 0;

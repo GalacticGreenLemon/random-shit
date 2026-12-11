@@ -227,7 +227,7 @@ public abstract class Machine {
      * Steps stay under 180 degrees so the interpolation turns the right way.
      */
     void visualTick(long tick) {
-        if (speed == 0) {
+        if (speed == 0 || visualsPaused()) {
             moving = false;
             return;
         }
@@ -238,6 +238,11 @@ public abstract class Machine {
             nextVisualTick = tick + interval;
             moving = true;
         }
+    }
+
+    /** While true, the parts stay where they are even though the machine has speed (a stalled bearing). */
+    protected boolean visualsPaused() {
+        return false;
     }
 
     /**

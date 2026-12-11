@@ -73,6 +73,8 @@ public final class Recipes {
                 Map.of('A', mat(Material.ANDESITE), 'X', exact(KItem.IRON_SHEET)));
         shaped(plugin, KItem.DEPLOYER, 1, new String[]{"S", "C", "K"},
                 Map.of('S', shaft, 'C', casing, 'K', exact(KItem.COPPER_SHEET)));
+        shaped(plugin, KItem.HARVESTER, 1, new String[]{"XXX", "XCX"},
+                Map.of('X', exact(KItem.IRON_SHEET), 'C', casing));
         shaped(plugin, KItem.MIXER, 1, new String[]{"G", "C", "X"},
                 Map.of('G', cog, 'C', casing, 'X', exact(KItem.IRON_SHEET)));
         shaped(plugin, KItem.SHAFT, 8, new String[]{"I", "I"}, Map.of('I', mat(Material.IRON_INGOT)));

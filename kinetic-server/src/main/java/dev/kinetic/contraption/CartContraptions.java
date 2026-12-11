@@ -2,6 +2,7 @@ package dev.kinetic.contraption;
 
 import dev.kinetic.KineticPlugin;
 import dev.kinetic.machine.MachineManager;
+import dev.kinetic.machine.MachineType;
 import dev.kinetic.machine.impl.Windmill;
 import io.papermc.paper.entity.TeleportFlag;
 import org.bukkit.Axis;
@@ -24,6 +25,7 @@ import org.bukkit.event.vehicle.VehicleDestroyEvent;
 import org.bukkit.event.vehicle.VehicleEnterEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.event.world.EntitiesUnloadEvent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
@@ -33,6 +35,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Blocks carried by minecarts. A cart assembler lifts the build standing on
@@ -72,6 +75,8 @@ public final class CartContraptions implements Listener {
         final UUID owner;
         /** The cart's velocity while a drill or saw holds it still. */
         Vector held;
+        /** Something went into a chest riding it since it was last saved. */
+        boolean dirty;
 
         Ride(Minecart cart, Contraption contraption, double yaw, double hx, double hz, float lift, UUID owner) {
             this.cart = cart;
@@ -119,7 +124,7 @@ public final class CartContraptions implements Listener {
     public String assemble(Minecart cart, Block rail, UUID owner) {
         if (carries(cart)) return null;
         Player player = owner == null ? null : Bukkit.getPlayer(owner);
-        Contraption.Result r = Contraption.assemble(manager, rail, BlockFace.UP, maxBlocks(), player, true);
+        Contraption.Result r = Contraption.assemble(manager, rail, BlockFace.UP, maxBlocks(), player, CarriedMachine.CARRIABLE);
         if (r.error() != null) return r.error();
 
         // Line the cart up with the rail so the blocks don't shift sideways.
@@ -153,7 +158,7 @@ public final class CartContraptions implements Listener {
             at.setZ(rail.getZ() + 0.5);
             cart.teleport(at, TeleportFlag.EntityState.RETAIN_PASSENGERS);
         }
-        ride.contraption.disassemble(manager, rail, ride.yaw);
+        ride.contraption.disassemble(manager, rail, ride.yaw, ride.owner);
         PersistentDataContainer pdc = cart.getPersistentDataContainer();
         pdc.remove(BLOCKS);
         pdc.remove(YAW);
@@ -198,8 +203,10 @@ public final class CartContraptions implements Listener {
 
     /**
      * Turns the machines riding a cart: windmills in the wind, mechanical
-     * bearings with the cart's wheels; drills and saws work on whatever the
-     * cart runs into, holding it still until they're through.
+     * bearings with the cart's wheels; drills, saws and harvesters (on the
+     * cart, or on a bearing's build riding it) work on whatever they run
+     * into, holding the cart still until they're through. What they dig goes
+     * into chests and barrels riding along.
      */
     private void runMachines(Ride ride) {
         List<CarriedMachine> machines = ride.contraption.machines();
@@ -211,7 +218,13 @@ public final class CartContraptions implements Listener {
         double forward = v.getX() * ride.hx + v.getZ() * ride.hz;
         Location at = cart.getLocation();
         Player owner = ride.owner == null ? null : Bukkit.getPlayer(ride.owner);
+        boolean admin = ride.owner == null;
         CarriedMachine.Frame frame = ride.contraption.machineFrame(ride.yaw);
+        Consumer<ItemStack> chests = ride.contraption.sink(at);
+        Consumer<ItemStack> sink = chests == null ? null : s -> {
+            chests.accept(s);
+            ride.dirty = true;
+        };
         boolean working = false;
         for (CarriedMachine m : machines) {
             switch (m.type) {
@@ -219,11 +232,39 @@ public final class CartContraptions implements Listener {
                         : Windmill.windRpm(m.sub.sailCount(), at.getY(), cart.getWorld().hasStorm())
                         * Windmill.spinSign(m.facing, m.reverse);
                 // Geared to the wheels: a quarter turn per block travelled, up to 24 RPM.
-                case MECHANICAL_BEARING -> m.rpm = m.sub == null ? 0 : Math.copySign(Math.min(24, speed * 20 * 15), forward);
+                // While its drills bore through what's ahead it keeps turning with the cart held.
+                case MECHANICAL_BEARING -> {
+                    double wheels = m.sub == null || ride.held != null ? 0
+                            : Math.copySign(Math.min(24, speed * 20 * 15), forward);
+                    if (wheels != 0) m.boreRpm = Math.copySign(Math.max(8, Math.abs(wheels)), wheels);
+                    m.rpm = m.sweep > 0 ? m.boreRpm : wheels;
+                }
                 default -> {
-                    if (moving) working |= m.work(manager, at, frame, owner, ride.owner == null, ticks);
+                    if (moving) working |= m.work(manager, at, frame, owner, admin, ticks, sink);
                     else m.stop();
                     m.rpm = moving ? 48 : 0;
+                }
+            }
+            if (m.sub != null && m.sub.hasTools()) {
+                // Tools on a bearing's build: they sweep round with it as well as moving with the cart.
+                boolean turning = m.rpm != 0;
+                boolean busy = false;
+                Location subAt = m.subAnchor(at, frame);
+                CarriedMachine.Frame subFrame = m.subFrame(frame);
+                for (CarriedMachine tool : m.sub.machines()) {
+                    if (!tool.isTool()) continue;
+                    if (moving || turning || tool.busy()) busy |= tool.work(manager, subAt, subFrame, owner, admin, ticks, sink);
+                    else tool.stop();
+                    tool.rpm = moving || turning || busy ? 48 : 0;
+                }
+                if (busy) {
+                    m.rpm = 0; // the bearing waits for its drill, and so does the cart
+                    // Then turns once more all the way round, so it clears the whole face ahead.
+                    if (m.type == MachineType.MECHANICAL_BEARING) m.sweep = (int) Math.ceil(1200 / Math.abs(m.boreRpm));
+                    working = true;
+                } else if (m.sweep > 0) {
+                    m.sweep--;
+                    working = true;
                 }
             }
         }
@@ -234,6 +275,10 @@ public final class CartContraptions implements Listener {
         } else if (ride.held != null) {
             cart.setVelocity(ride.held);
             ride.held = null;
+        }
+        if (ride.dirty && ticks % 20 == 0) {
+            save(ride);
+            ride.dirty = false;
         }
     }
 
@@ -323,7 +368,10 @@ public final class CartContraptions implements Listener {
     }
 
     public void shutdown() {
-        for (Ride ride : rides.values()) ride.contraption.despawn();
+        for (Ride ride : rides.values()) {
+            if (ride.dirty) save(ride);
+            ride.contraption.despawn();
+        }
         rides.clear();
     }
 
@@ -337,7 +385,9 @@ public final class CartContraptions implements Listener {
         for (Entity ent : e.getEntities()) {
             if (!(ent instanceof Minecart)) continue;
             Ride ride = rides.remove(ent.getUniqueId());
-            if (ride != null) ride.contraption.despawn();
+            if (ride == null) continue;
+            if (ride.dirty) save(ride);
+            ride.contraption.despawn();
         }
     }
 

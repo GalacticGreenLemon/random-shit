@@ -1,5 +1,6 @@
 package dev.kinetic.machine.impl;
 
+import dev.kinetic.contraption.Harvesting;
 import dev.kinetic.item.Processing;
 import dev.kinetic.machine.DisplayPart;
 import dev.kinetic.machine.ItemAcceptor;
@@ -134,6 +135,11 @@ public class Saw extends Machine implements ItemAcceptor {
 
     /** Cuts {@code b}: a whole natural tree, a whole stalk, or just the block. */
     public static void cut(Block b) {
+        cut(b, null);
+    }
+
+    /** Like {@link #cut(Block)}, with the drops going to {@code sink} (null: dropped as usual). */
+    public static void cut(Block b, java.util.function.Consumer<ItemStack> sink) {
         Material m = b.getType();
         if (stalk(m)) {
             // From the top down, so nothing pops off as an item first.
@@ -141,17 +147,17 @@ public class Saw extends Machine implements ItemAcceptor {
             for (Block x = b; x.getType() == m || (m == Material.KELP_PLANT && x.getType() == Material.KELP); x = x.getRelative(BlockFace.UP)) {
                 column.add(x);
             }
-            for (int i = column.size() - 1; i >= 0; i--) column.get(i).breakNaturally(AXE, true, true);
+            for (int i = column.size() - 1; i >= 0; i--) Harvesting.take(column.get(i), AXE, sink);
             return;
         }
         if (Tag.LOGS.isTagged(m) || m == Material.MUSHROOM_STEM) {
             List<Block> tree = tree(b);
             if (tree != null) {
-                for (int i = tree.size() - 1; i >= 0; i--) tree.get(i).breakNaturally(AXE, true, true);
+                for (int i = tree.size() - 1; i >= 0; i--) Harvesting.take(tree.get(i), AXE, sink);
                 return;
             }
         }
-        b.breakNaturally(AXE, true, true);
+        Harvesting.take(b, AXE, sink);
     }
 
     /**

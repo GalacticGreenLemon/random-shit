@@ -98,8 +98,28 @@ A **Mechanical Bearing** works the same way but is driven by a shaft from behind
 turns anything at the network's speed (a carousel, a rotating door, a turntable). It uses
 2 SU/RPM plus 1 for every 16 blocks.
 
-Blocks that hold items or text (chests, signs, banners...) and other machines aren't picked
-up. A build touching the ground is usually too big, so keep a gap underneath.
+Chests and barrels come along with what's in them. Other blocks that hold items or text
+(furnaces, signs, banners...) aren't picked up, and neither are machines, except the tools
+below. A build touching the ground is usually too big, so keep a gap underneath.
+
+### Tunnel bores and harvester arms
+
+![A bore cart drilling through a stone wall](docs/bore-cart.png)
+
+**Rotary Drills**, **Mechanical Saws** and **Mechanical Harvesters** built onto a bearing's
+build work as it turns:
+
+- **Tunnel bore:** a mechanical bearing with drills on its front, facing a wall. The drills
+  sweep a ring and dig out the whole face; the bearing pauses while a drill is part way
+  through a block.
+- **Tree cutter:** saws on a turning build fell the trees they swing into.
+- **Harvester arm:** a bearing facing up with an arm of blocks and a harvester on the end,
+  facing down over a field, picks and replants the ring of crops it sweeps.
+
+Put a chest or barrel on the build and what the tools dig or pick goes into it (it comes
+back down with the blocks when you stop the bearing). Without one, or once it's full, drops
+land on the ground. Tools only break what the player who started the bearing could break,
+and only while they're online.
 
 ## Minecart contraptions
 
@@ -126,9 +146,19 @@ while it moves:
   wheels: it turns while the cart moves (a quarter turn per block, up to 24 RPM), backwards
   when the cart backs up, and stops when the cart stops. No power source needed.
 - **Rotary Drill**: mines whatever the cart runs it into. The cart waits while it drills
-  each block, then carries on. Drops fall where the block was. It won't touch rails.
+  each block, then carries on. It won't touch rails.
 - **Mechanical Saw**: cuts trees (the whole tree), bamboo, sugar cane, cactus, melons and
   pumpkins that it passes.
+- **Mechanical Harvester**: picks ripe crops it passes and replants them (wheat, carrots,
+  potatoes, beetroot, nether wart, cocoa), takes berries off bushes, and cuts sugar cane,
+  cactus and bamboo above the bottom block. The build starts one block above the rail, so
+  hang a harvester off the side of the build facing down, over crops growing beside the
+  track.
+- **Tunnel bore**: a mechanical bearing with drills on its front, pointing along the track.
+  When the drills hit something the cart stops, and the bore keeps turning until a whole
+  turn finds nothing more in front; then the cart carries on. A 3×3 bore digs a 3×3 tunnel.
+- **Chests and barrels** ride along with their contents, and catch whatever the drills, saws
+  and harvesters dig up. With no chest (or a full one), drops fall where the block was.
 
 A bearing that isn't assembled just rides along with the blocks on its front fixed in place.
 When the cart unloads, the machines go back down turned to match, and assembled bearings keep
@@ -159,6 +189,7 @@ online (assemblers placed by `/kinetic place` have no owner, and their carts alw
 | Power Press | Presses what is directly below it: a **Depot**, items riding a **Conveyor Belt**, or items lying on the ground. A whole stack per stroke: ingots → sheets, 9 nuggets → ingot, sugar cane → paper, etc. |
 | Rotary Drill | Breaks the block in front of it (iron-pickaxe drops). Hurts mobs in the way. |
 | Mechanical Saw | Facing sideways: fells the whole tree in front of it (only natural trees, so it won't eat your house), and cuts bamboo, sugar cane, cactus, kelp, melons and pumpkins. Facing up: saws logs dropped on it into planks (6 per log), output like the mill. 4 SU/RPM. |
+| Mechanical Harvester | Needs no power: works when it moves, built onto a minecart contraption or a bearing's build. Picks ripe crops in its own space and the one it faces, and replants them; takes sweet berries; cuts sugar cane, cactus and bamboo (leaving the bottom block), melons and pumpkins. |
 | Industrial Fan | Pushes or pulls entities. Air through **lava, fire or a lit campfire** smelts items in the flow; air through **water** washes them (gravel → flint + iron nuggets, concrete powder → concrete, dyed wool → white...). |
 | Conveyor Belt | Half a block tall. Carries items, mobs and players. Delivers into chests, hoppers, furnaces, mills and depots at the end. Belts in a line drive each other. |
 | Depot | Half-height stand that holds one stack. Right-click to put items on or take them off; items dropped on it or delivered by a belt land on it. A press above works on it, and the results wait on the depot. |
@@ -197,6 +228,7 @@ All recipes are in the recipe book (players learn them on join).
 | Rotary Drill | iron sheets top, left and right; iron ingot centre; casing bottom |
 | Industrial Fan | copper sheets top, left and right; shaft centre; casing bottom |
 | Mechanical Saw | iron sheets top, left and right; shaft centre; casing bottom |
+| Mechanical Harvester | three iron sheets on top; iron sheet / machine casing / iron sheet below |
 | 2× Funnel | iron sheet above dried kelp |
 | Cart Assembler | rail / machine casing / redstone, stacked vertically |
 | 4× Conveyor Belt | 3 dried kelp on top, shaft / casing / shaft below |
@@ -289,10 +321,27 @@ With a vanilla 26.4 client joining that server:
   animation) and hitting a pig to death; loading them by right-clicking from the client,
   switching modes with sneak + right-click, the arm reaching out with the tool pointing
   forward, and everything they hold surviving a restart
+- a tunnel bore: a mechanical bearing with three drills (assembled from the client) clearing a
+  3×3 stone face and dropping 9 cobblestone into a chest on its build, and the chest coming
+  back down with them when the bearing was stopped
+- a bore cart: a cart carrying a chest and an assembled bearing with three drills ran into a
+  2-block-thick stone wall, stopped, bored a full 3×3 tunnel through it and carried on to the
+  unloader with all 18 cobblestone in its chest; another parked part way with 9 cobblestone,
+  survived a restart, and unloaded with them
+- a harvester cart beside a row of ripe wheat, carrots and potatoes: every ripe crop picked
+  and replanted, the unripe one left, and the harvest (wheat, seeds, carrots, potatoes) in the
+  cart's chest
+- a harvester on the end of an arm on a powered bearing, picking and replanting the ring of
+  wheat it sweeps
 - belt arrows pointing the way things move, and close-ups of cogwheels, the large cogwheel,
   crushing wheels and the saw with no flickering faces
 
 ## Changelog
+
+- **0.12.0**: **Tunnel bores**: drills, saws and harvesters work on bearing builds, and a cart
+  with a drilling bearing stops and bores until the face ahead is clear. **Mechanical
+  Harvester** for carts and bearings. Chests and barrels ride on bearings and carts with their
+  contents, and catch what the tools dig up.
 
 - **0.11.0**: **Deployer**: uses the item it holds on the block in front (places, plants,
   bone-meals, tills, strips, buckets, shears, milks, feeds, and works on depot items), or in
@@ -336,6 +385,5 @@ With a vanilla 26.4 client joining that server:
 
 ## Ideas for next
 
-Belts that span multiple blocks, item vault, steam engine, drills and saws on bearing builds
-(a tunnel bore), more machines that work on carts (harvesters, ploughs, storage for what
-drills dig up), deployers on carts, a pondering-style guide book.
+Belts that span multiple blocks, item vault, steam engine, ploughs and deployers on carts,
+a pondering-style guide book.

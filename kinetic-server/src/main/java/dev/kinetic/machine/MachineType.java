@@ -17,6 +17,7 @@ import dev.kinetic.machine.impl.Drill;
 import dev.kinetic.machine.impl.Fan;
 import dev.kinetic.machine.impl.Gearbox;
 import dev.kinetic.machine.impl.HandCrank;
+import dev.kinetic.machine.impl.Harvester;
 import dev.kinetic.machine.impl.InfiniteMotor;
 import dev.kinetic.machine.impl.MechanicalBearing;
 import dev.kinetic.machine.impl.Mill;
@@ -61,6 +62,7 @@ public enum MachineType {
     BASIN(KItem.BASIN, OrientKind.NONE, Material.ANDESITE, 10, Basin::new, Shape.LOW),
     MIXER(KItem.MIXER, OrientKind.AXIS_Y, Material.ANDESITE, 18, Mixer::new),
     DEPLOYER(KItem.DEPLOYER, OrientKind.FACING, Material.ANDESITE, 16, Deployer::new),
+    HARVESTER(KItem.HARVESTER, OrientKind.FACING, Material.IRON_BLOCK, 10, Harvester::new),
     FUNNEL(KItem.FUNNEL, OrientKind.FACING, Material.ANDESITE, 8, Funnel::new),
     CART_ASSEMBLER(KItem.CART_ASSEMBLER, OrientKind.NONE, Material.IRON_BLOCK, 14, CartAssembler::new);
 

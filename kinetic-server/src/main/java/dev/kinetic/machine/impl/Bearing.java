@@ -10,6 +10,7 @@ import dev.kinetic.util.Orient;
 import dev.kinetic.util.Pos;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.block.BlockFace;
@@ -19,6 +20,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Turns the blocks built on its front face. Right-click with an empty hand to
@@ -28,11 +30,16 @@ import java.util.List;
 public abstract class Bearing extends Machine {
     private static final NamespacedKey BLOCKS = new NamespacedKey("kinetic", "blocks");
     private static final NamespacedKey ANGLE = new NamespacedKey("kinetic", "angle");
+    private static final NamespacedKey OWNER = new NamespacedKey("kinetic", "owner");
 
     protected Contraption contraption;
     /** How far the front plate (and the contraption) has turned, in degrees. */
     protected double rot;
     private final String model;
+    /** Who assembled it: drills on the build only break what they could (none: an admin's or a command's). */
+    private UUID owner;
+    /** A drill or saw on the build is breaking a block: the bearing waits for it. */
+    private boolean held;
 
     protected Bearing(MachineManager manager, MachineType type, Pos pos, String model) {
         super(manager, type, pos);
@@ -55,10 +62,16 @@ public abstract class Bearing extends Machine {
 
     /** Takes an already-assembled build (one a minecart brought) and keeps it turning. */
     public void attach(Contraption c, double angle) {
+        attach(c, angle, null);
+    }
+
+    /** Like {@link #attach(Contraption, double)}, with who loaded it (for the tools on it). */
+    public void attach(Contraption c, double angle, UUID owner) {
         if (contraption != null) disassemble();
         contraption = c;
         rot = angle;
-        c.spawn(center(), rot);
+        this.owner = owner;
+        c.spawn(manager, center(), rot);
         applySpin(rot, 0);
         onAssemblyChanged();
         manager.markDirty(this);
@@ -82,7 +95,29 @@ public abstract class Bearing extends Machine {
 
     @Override
     public void tick(long tick) {
-        if (speed != 0) rot = (rot + speed * Network.DEGREES_PER_TICK_PER_RPM) % 360000;
+        if (contraption == null || !contraption.hasTools()) {
+            held = false;
+            if (speed != 0) rot = (rot + speed * Network.DEGREES_PER_TICK_PER_RPM) % 360000;
+            return;
+        }
+        // Drills, saws and harvesters on the build work on what they sweep into.
+        Player who = owner == null ? null : Bukkit.getPlayer(owner);
+        boolean wasHeld = held;
+        held = contraption.workTools(manager, center(), rot, who, owner == null, speed != 0, tick);
+        if (speed != 0 && !held) rot = (rot + speed * Network.DEGREES_PER_TICK_PER_RPM) % 360000;
+        if (held) {
+            // Show the build where it really stopped, then let the tools spin on their own.
+            if (!wasHeld) applySpin(rot, 2);
+            contraption.tickMachines(rot);
+        } else {
+            contraption.advanceMachines();
+        }
+        if (tick % 100 == 0 && contraption.hasStorage()) manager.markChunkDirty(pos); // keep what the chests caught
+    }
+
+    @Override
+    protected boolean visualsPaused() {
+        return held;
     }
 
     // ---------------------------------------------------------------- assembly
@@ -108,7 +143,8 @@ public abstract class Bearing extends Machine {
         }
         contraption = r.contraption();
         rot = 0;
-        contraption.spawn(center(), 0);
+        owner = player.getUniqueId();
+        contraption.spawn(manager, center(), 0);
         applySpin(0, 0);
         onAssemblyChanged();
         manager.markDirty(this);
@@ -127,7 +163,8 @@ public abstract class Bearing extends Machine {
     /** Puts the blocks back in the world (nearest quarter turn). */
     public void disassemble() {
         if (contraption == null) return;
-        contraption.disassemble(manager, block(), rot);
+        held = false;
+        contraption.disassemble(manager, block(), rot, owner);
         contraption = null;
         rot = Math.round(rot / 90.0) * 90.0;
         applySpin(rot, 0);
@@ -156,7 +193,7 @@ public abstract class Bearing extends Machine {
     @Override
     public void spawnVisuals() {
         super.spawnVisuals();
-        if (contraption != null) contraption.spawn(center(), rot);
+        if (contraption != null) contraption.spawn(manager, center(), rot);
     }
 
     @Override
@@ -191,6 +228,8 @@ public abstract class Bearing extends Machine {
     @Override
     public void save(PersistentDataContainer data) {
         data.set(ANGLE, PersistentDataType.DOUBLE, rot);
+        if (owner != null) data.set(OWNER, PersistentDataType.STRING, owner.toString());
+        else data.remove(OWNER);
         if (contraption != null) data.set(BLOCKS, PersistentDataType.LIST.strings(), contraption.serialize());
         else data.remove(BLOCKS);
     }
@@ -198,6 +237,12 @@ public abstract class Bearing extends Machine {
     @Override
     public void load(PersistentDataContainer data) {
         rot = data.getOrDefault(ANGLE, PersistentDataType.DOUBLE, 0.0);
+        try {
+            String o = data.get(OWNER, PersistentDataType.STRING);
+            owner = o == null ? null : UUID.fromString(o);
+        } catch (IllegalArgumentException e) {
+            owner = null;
+        }
         List<String> blocks = data.get(BLOCKS, PersistentDataType.LIST.strings());
         contraption = blocks == null || blocks.isEmpty() ? null : Contraption.deserialize(axis, blocks);
         onAssemblyChanged();

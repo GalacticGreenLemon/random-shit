@@ -603,6 +603,15 @@ DEPLOYER_TEX = {"casing": CASING, "back": SPRUCE_LOG_TOP, "band": COPPER, "plate
                 "front": SMOOTH_STONE, "rod": AXLE, "palm": COPPER, "finger": IRON, "particle": CASING}
 
 
+def harvester_model():
+    # Facing up: a row of blades standing on a base, tied by a crossbar.
+    out = [el((1, 0, 1), (15, 3, 15), "casing")]
+    for x in (1.5, 4.5, 7.5, 10.5, 13.5):
+        out.append(el((x, 3, 6), (x + 1, 12, 10), {"*": "blade", "up": "edge"}))
+    out.append(el((1, 7, 7), (15, 8, 9), "bar"))
+    return model({"casing": CASING, "blade": IRON, "edge": SMOOTH_STONE, "bar": ANDESITE, "particle": IRON}, out)
+
+
 MIXER_TEX = {"casing": CASING, "top": SPRUCE_LOG_TOP, "trim": COPPER, "whisk": IRON, "collar": ANDESITE,
              "rod": AXLE, "particle": CASING}
 
@@ -1053,6 +1062,7 @@ def main():
     block_model("cart_assembler_on", cart_assembler_model("minecraft:block/redstone_lamp_on"))
     block_model("depot", depot_model())
     block_model("basin", basin_model())
+    block_model("harvester", harvester_model())
     block_model("sail", model(SAIL_TEX, sail_elements(upright=True)), dyed=True)
     block_model("shaft_half_neg", shaft_half(0, 8))
     block_model("shaft_half_pos", shaft_half(8, 16))
