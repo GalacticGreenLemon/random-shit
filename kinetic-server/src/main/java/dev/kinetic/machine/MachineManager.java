@@ -189,6 +189,7 @@ public final class MachineManager {
         }
         if (orient != null) orient.accept(m);
         if (item != null) m.onPlaced(item);
+        if (player != null) m.onPlacedBy(player);
         block.setBlockData(type.shape().blockData(), true);
         add(m);
         return m;

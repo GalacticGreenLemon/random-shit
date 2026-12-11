@@ -102,6 +102,8 @@ public final class Recipes {
                 Map.of('X', exact(KItem.COPPER_SHEET), 'S', shaft, 'C', casing));
         shaped(plugin, KItem.CONVEYOR, 4, new String[]{"KKK", "SCS"},
                 Map.of('K', mat(Material.DRIED_KELP), 'S', shaft, 'C', casing));
+        shaped(plugin, KItem.CART_ASSEMBLER, 1, new String[]{"R", "C", "X"},
+                Map.of('R', mat(Material.RAIL), 'C', casing, 'X', mat(Material.REDSTONE)));
         shaped(plugin, KItem.WRENCH, 1, new String[]{"N N", " I ", " S "},
                 Map.of('N', mat(Material.IRON_NUGGET), 'I', mat(Material.IRON_INGOT), 'S', mat(Material.STICK)));
     }

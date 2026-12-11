@@ -114,14 +114,47 @@ def axle(tex="axle", lo=0, hi=16, r=2):
     return el((8 - r, lo, 8 - r), (8 + r, hi, 8 + r), tex)
 
 
-def octagon_disc(radius, y0, y1, tex, steps=(0, 45)):
-    """A rough disc out of two crossed boxes, rotated around Y."""
+# Disc faces: one square face per side, its texture transparent outside a
+# regular polygon (drawn when the pack is written).
+CAPS = {}
+
+
+def cap(name, sides, size, paint):
+    """Registers a disc-face texture. paint(r, x, y) colours a pixel at radius
+    r (1 = the polygon's edge); pixels outside the polygon are transparent."""
+    CAPS[name] = (sides, size, paint)
+    return f"{NS}:block/{name}"
+
+
+def disc(radius, y0, y1, side, face, sides=8):
+    """A disc around Y: the rim is the end faces of crossed boxes (sized so
+    they meet exactly, as a regular polygon) and each flat side is a single
+    face. Nothing overlaps, so nothing flickers."""
+    steps = (0, 45) if sides == 8 else (0, 22.5, 45, -22.5)
+    w = radius * math.tan(math.pi / sides)
     out = []
-    w = radius * 0.42
     for angle in steps:
-        out.append(el((8 - radius, y0, 8 - w), (8 + radius, y1, 8 + w), tex, rot=("y", angle) if angle else None))
-        out.append(el((8 - w, y0, 8 - radius), (8 + w, y1, 8 + radius), tex, rot=("y", angle) if angle else None))
+        r = ("y", angle) if angle else None
+        out.append(el((8 - radius, y0, 8 - w), (8 + radius, y1, 8 + w), side, rot=r, faces=("east", "west")))
+        out.append(el((8 - w, y0, 8 - radius), (8 + w, y1, 8 + radius), side, rot=r, faces=("north", "south")))
+    out.append(el((8 - radius, y1, 8 - radius), (8 + radius, y1, 8 + radius), face, faces=("up",), uv_full=True))
+    out.append(el((8 - radius, y0, 8 - radius), (8 + radius, y0, 8 + radius), face, faces=("down",), uv_full=True))
     return out
+
+
+def wood_face(seed, light=(124, 96, 62), dark=(102, 78, 49), edge=(84, 62, 38), rings=6):
+    rng = random.Random(seed)
+
+    def paint(r, x, y):
+        if r > 0.88:
+            return jitter(rng, edge, 4)
+        return jitter(rng, light if int(r * rings) % 2 == 0 else dark, 4)
+    return paint
+
+
+def metal_face(seed, light=(196, 196, 200), edge=(128, 128, 134)):
+    rng = random.Random(seed)
+    return lambda r, x, y: jitter(rng, edge if r > 0.8 else light, 5)
 
 
 def shaft_model():
@@ -130,18 +163,19 @@ def shaft_model():
 
 def cogwheel_model():
     els = [axle()]
-    els += octagon_disc(6, 6, 10, "disc")
+    els += disc(6, 6, 10, "disc", "face")
     for angle in (0, 45):
         r = ("y", angle) if angle else None
         els.append(el((0, 6.5, 7), (16, 9.5, 9), "teeth", rot=r))
         els.append(el((7, 6.5, 0), (9, 9.5, 16), "teeth", rot=r))
-    return model({"axle": AXLE, "disc": SPRUCE_LOG, "teeth": SPRUCE, "particle": SPRUCE}, els)
+    return model({"axle": AXLE, "disc": SPRUCE_LOG, "teeth": SPRUCE, "particle": SPRUCE,
+                  "face": cap("cog_face", 8, 16, wood_face(51, rings=5))}, els)
 
 
 def large_cogwheel_model():
     els = [axle()]
-    els += octagon_disc(12.5, 6, 10, "disc", steps=(0, 22.5, 45, -22.5))
-    els += octagon_disc(4, 5, 11, "hub")
+    els += disc(12.5, 6, 10, "disc", "face", sides=16)
+    els += disc(4, 5, 11, "hub", "hub_face")
     # 16 teeth from 8 bars through the centre.
     for angle in (0, 22.5, 45, -45, -22.5):
         r = ("y", angle) if angle else None
@@ -149,7 +183,10 @@ def large_cogwheel_model():
     for angle in (0, 22.5, -22.5):
         r = ("y", angle) if angle else None
         els.append(el((7, 6.5, -8), (9, 9.5, 24), "teeth", rot=r))
-    return model({"axle": AXLE, "disc": SPRUCE_LOG, "hub": SPRUCE, "teeth": SPRUCE, "particle": SPRUCE}, els, big=True)
+    return model({"axle": AXLE, "disc": SPRUCE_LOG, "hub": SPRUCE, "teeth": SPRUCE, "particle": SPRUCE,
+                  "face": cap("large_cog_face", 16, 32, wood_face(52, rings=9)),
+                  "hub_face": cap("cog_hub", 8, 16, wood_face(53, (150, 116, 74), (132, 100, 64), (104, 78, 48), 3))},
+                 els, big=True)
 
 
 ROTATIONS = (-45, -22.5, 0, 22.5)
@@ -181,43 +218,49 @@ def _at(base, r0, r1, w0, w1, y0, y1, tex):
     return el((8 + w0, y0, 8 - r1), (8 + w1, y1, 8 - r0), tex)
 
 
-def solid_disc(radius, y0, y1, tex):
-    """A sixteen-sided disc. The overlapping boxes' flat faces are staggered
-    a hair apart so they don't flicker against each other."""
-    out = []
-    w = radius * 0.2
-    for i, angle in enumerate((0, 22.5, 45, -22.5)):
-        e = 0.01 * i
-        for box in (el((8 - radius, y0 - e, 8 - w), (8 + radius, y1 + e, 8 + w), tex),
-                    el((8 - w, y0 - e - 0.005, 8 - radius), (8 + w, y1 + e + 0.005, 8 + radius), tex)):
-            if angle:
-                box["rotation"] = {"origin": [8, 8, 8], "axis": "y", "angle": angle, "rescale": False}
-            out.append(box)
-    return out
-
-
 def crushing_wheel_model():
     # Nearly a block in radius: two wheels two blocks apart almost touch in the gap.
     els = [axle(lo=-0.5, hi=16.5)]
-    els += solid_disc(14.5, 1, 15, {"*": "rim", "up": "face", "down": "face"})
-    els += solid_disc(4.5, 0.4, 15.6, {"*": "hub", "up": "hub_face", "down": "hub_face"})
-    return model({"rim": f"{NS}:block/crushing_rim", "face": f"{NS}:block/crushing_face",
-                  "hub": IRON, "hub_face": AXLE, "axle": AXLE, "particle": ANDESITE}, els, big=True)
+    els += disc(14.5, 1, 15, "rim", "face", sides=16)
+    els += disc(4.5, 0.4, 15.6, "hub", "hub_face")
+    return model({"rim": f"{NS}:block/crushing_rim", "face": cap("crushing_face", 16, 32, crushing_face()),
+                  "hub": IRON, "hub_face": cap("crushing_hub", 8, 16, metal_face(54)), "axle": AXLE,
+                  "particle": ANDESITE}, els, big=True)
 
 
 def large_water_wheel_model():
     # Three blocks across. Sixteen paddles between two rims, spokes on both sides.
     els = [axle(lo=-0.5, hi=16.5, r=2.5)]
-    els += solid_disc(5, 0.5, 15.5, "hub")
-    els += around(lambda b: _at(b, 13.5, 23.5, -0.75, 0.75, 1.5, 14.5, "paddle"))
+    els += disc(5, 0.5, 15.5, "hub", "hub_face")
+    # Paddles stop just inside the rims' outer face; neighbouring rim pieces
+    # alternate a hair in thickness where their ends overlap.
+    els += around(lambda b: _at(b, 13.5, 23.3, -0.75, 0.75, 1.5, 14.5, "paddle"))
     for y0, y1 in ((0.5, 2.5), (13.5, 15.5)):
-        els += around(lambda b, y0=y0, y1=y1: _at(b, 21.5, 23.5, -4.7, 4.7, y0, y1, "rim"))
+        rim = around(lambda b, y0=y0, y1=y1: _at(b, 21.5, 23.5, -4.5, 4.5, y0, y1, "rim"))
+        for k, e in enumerate(rim):
+            if k % 2:
+                e["from"][1] -= 0.03
+                e["to"][1] += 0.03
+                e["from"][0 if e["to"][0] - e["from"][0] < 3 else 2] -= 0.03
+                e["to"][0 if e["to"][0] - e["from"][0] < 3 else 2] += 0.03
+        els += rim
         for angle in (0, 45):
             r = ("y", angle) if angle else None
             els.append(el((-13, y0 + 0.25, 7), (29, y1 - 0.25, 9), "spoke", rot=r))
             els.append(el((7, y0 + 0.25, -13), (9, y1 - 0.25, 29), "spoke", rot=r))
     return model({"axle": AXLE, "hub": SPRUCE_LOG, "paddle": SPRUCE, "rim": SPRUCE_LOG,
+                  "hub_face": cap("water_wheel_hub", 8, 16, wood_face(55, rings=3)),
                   "spoke": "minecraft:block/stripped_dark_oak_log", "particle": SPRUCE}, els, big=True)
+
+
+def cart_assembler_model(band):
+    """A casing with an iron deck for the rail to sit on and a lamp band."""
+    return model({"side": CASING, "top": f"{NS}:block/cart_assembler_top", "band": band, "trim": IRON,
+                  "particle": IRON}, [
+        el((0, 0, 0), (16, 15, 16), {"*": "side", "up": "top", "down": "side"}),
+        el((0, 15, 0), (16, 16, 16), {"*": "trim", "up": "top"}),
+        el((-0.01, 5, -0.01), (16.01, 8, 16.01), "band", faces=("north", "south", "east", "west")),
+    ])
 
 
 def gearbox_model():
@@ -235,7 +278,7 @@ def crank_base():
 def crank_handle():
     return [
         el((6, 3, 6), (10, 7, 10), "axle"),
-        el((6.5, 5, 7), (15, 7, 9), "arm"),
+        el((6.5, 5, 7), (15, 6.75, 9), "arm"),
         el((12.5, 7, 7), (14.5, 14, 9), "grip"),
     ]
 
@@ -249,9 +292,10 @@ def water_wheel_model():
         r = ("y", angle) if angle else None
         els.append(el((0, 1, 7.25), (16, 15, 8.75), "paddle", rot=r))
         els.append(el((7.25, 1, 0), (8.75, 15, 16), "paddle", rot=r))
-    els += octagon_disc(5.5, 0.5, 1.5, "rim")
-    els += octagon_disc(5.5, 14.5, 15.5, "rim")
-    return model({"axle": AXLE, "paddle": SPRUCE, "rim": SPRUCE_LOG, "particle": SPRUCE}, els)
+    els += disc(5.5, 0.5, 1.5, "rim", "face")
+    els += disc(5.5, 14.5, 15.5, "rim", "face")
+    return model({"axle": AXLE, "paddle": SPRUCE, "rim": SPRUCE_LOG, "particle": SPRUCE,
+                  "face": cap("water_wheel_face", 8, 16, wood_face(56, rings=4))}, els)
 
 
 def bearing_base(trim=False):
@@ -309,15 +353,10 @@ def saw_body():
 
 
 def saw_blade():
-    # Two crossed squares in the YZ plane make an eight-toothed blade; it
-    # turns around X, half hidden in the body.
-    els = []
-    for angle in (0, 45):
-        r = ("x", angle) if angle else None
-        els.append(el((7.5, 1.5, 4.5), (8.5, 14.5, 11.5), "blade", rot=r))
-        els.append(el((7.5, 4.5, 1.5), (8.5, 11.5, 14.5), "blade", rot=r))
-    els.append(el((7, 6.5, 6.5), (9, 9.5, 9.5), "hub"))
-    return els
+    # A flat toothed disc in the YZ plane (its texture is cut out round),
+    # turning around X, half hidden in the body.
+    return [el((7.5, 1, 1), (8.5, 15, 15), "blade", faces=("east", "west"), uv_full=True),
+            el((7, 6.5, 6.5), (9, 9.5, 9.5), "hub")]
 
 
 SAW_TEX = {"casing": CASING, "slot": f"{NS}:block/saw_top", "trim": IRON, "blade": f"{NS}:block/saw_blade",
@@ -394,7 +433,7 @@ def press_frame():
     # Modelled with the drive shaft along X.
     return [
         el((0, 6, 0), (16, 16, 16), {"*": "casing", "up": "top"}),
-        el((0, 6.5, 6), (16, 10, 10), "axle"),
+        el((-0.25, 6.5, 6), (16.25, 10, 10), "axle"),
     ]
 
 
@@ -419,8 +458,8 @@ def drill_head():
         el((4.5, 12, 4.5), (11.5, 14, 11.5), "bit"),
         el((6, 14, 6), (10, 15.5, 10), "bit"),
         el((7.25, 15.5, 7.25), (8.75, 16, 8.75), "bit"),
-        el((2.5, 10, 7.5), (13.5, 13, 8.5), "flute", rot=("y", 45)),
-        el((7.5, 10, 2.5), (8.5, 13, 13.5), "flute", rot=("y", 45)),
+        el((2.5, 10.1, 7.5), (13.5, 13, 8.5), "flute", rot=("y", 45)),
+        el((7.5, 10.2, 2.5), (8.5, 12.9, 13.5), "flute", rot=("y", 45)),
     ]
 
 
@@ -457,10 +496,10 @@ def conveyor_model(belt_tex):
     return model(
         {"casing": CASING, "belt": belt_tex, "roller": AXLE, "frame": ANDESITE, "particle": CASING},
         [
-            el((1.5, 1, 0.5), (14.5, 7, 15.5), "frame"),
+            el((1.5, 1.5, 1.5), (14.5, 7, 14.5), "frame"),
             el((1.5, 7, 0), (14.5, 8, 16), {"up": "belt", "*": "roller"}),
-            el((1.5, 1, 0), (14.5, 7.5, 1.5), "roller"),
-            el((1.5, 1, 14.5), (14.5, 7.5, 16), "roller"),
+            el((1.5, 1, 0), (14.5, 7, 1.5), "roller"),
+            el((1.5, 1, 14.5), (14.5, 7, 16), "roller"),
             el((0, 0, 0), (1.5, 9, 16), "casing"),
             el((14.5, 0, 0), (16, 9, 16), "casing"),
         ],
@@ -483,6 +522,19 @@ def depot_model():
 # ---------------------------------------------------------------------------
 # Textures
 # ---------------------------------------------------------------------------
+
+def cap_texture(sides, size, paint):
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    half = size / 2
+    normals = [(math.cos(2 * math.pi * k / sides), math.sin(2 * math.pi * k / sides)) for k in range(sides)]
+    for y in range(size):
+        for x in range(size):
+            dx, dy = x + 0.5 - half, y + 0.5 - half
+            if all(dx * c + dy * s <= half + 1e-9 for c, s in normals):
+                px[x, y] = paint(math.hypot(dx, dy) / half, x * 32 // size, y * 32 // size)
+    return img
+
 
 def save(img, rel):
     path = PACK / "assets" / NS / "textures" / rel
@@ -549,7 +601,9 @@ def motor_texture():
 
 
 def belt_frames(reverse=False, frames=8):
-    """Animated belt: dark rubber with chevrons scrolling towards -Z (texture top)."""
+    """Animated belt: dark rubber with chevrons scrolling towards -Z (texture
+    top), pointing the way they move; the reverse belt scrolls and points the
+    other way."""
     rng = random.Random(11)
     noise = [[rng.randint(-4, 4) for _ in range(16)] for _ in range(16)]
     img = Image.new("RGBA", (16, 16 * frames))
@@ -563,8 +617,10 @@ def belt_frames(reverse=False, frames=8):
                 if x in (0, 15):
                     c = (70, 72, 76, 255)
                 else:
-                    # chevron pointing towards the top of the texture
-                    yy = (y + shift + abs(x - 7.5) * 0.6) % 8
+                    # The chevron's tip (the middle) leads: it sits further
+                    # along the direction of travel than its arms.
+                    lead = -1 if not reverse else 1
+                    yy = (y + shift + lead * abs(x - 7.5) * 0.6) % 8
                     if yy < 1.6:
                         c = (92, 92, 96, 255)
                 px[x, y + 16 * f] = c
@@ -695,15 +751,26 @@ def saw_top_texture():
 
 
 def saw_blade_texture():
+    """A round steel blade with sixteen hooked teeth; transparent outside."""
     rng = random.Random(41)
-    img = Image.new("RGBA", (16, 16))
+    size = 32
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     px = img.load()
-    for y in range(16):
-        for x in range(16):
-            v = 176 + int(14 * math.sin((x + y) * 0.7)) + rng.randint(-6, 6)
+    for y in range(size):
+        for x in range(size):
+            dx, dy = x + 0.5 - size / 2, y + 0.5 - size / 2
+            r = math.hypot(dx, dy) / (size / 2)
+            a = (math.atan2(dy, dx) / (2 * math.pi)) % 1
+            tooth = (a * 16) % 1
+            edge = 0.84 + 0.16 * (1 - tooth)  # sawtooth outline
+            if r > edge:
+                continue
+            v = 182 + int(16 * math.sin(a * 2 * math.pi * 3 + r * 6)) + rng.randint(-5, 5)
             c = (v, v + 2, v + 6, 255)
-            if x in (0, 15) or y in (0, 15):
-                c = (120, 122, 128, 255)
+            if r > 0.8:
+                c = (128, 130, 136, 255)
+            elif 0.55 < r < 0.6:
+                c = (150, 152, 158, 255)
             px[x, y] = c
     return img
 
@@ -721,22 +788,37 @@ def crushing_rim_texture():
     return img
 
 
-def crushing_face_texture():
+def crushing_face():
     """The flat side: dark stone with a lighter ring and four bolts."""
     rng = random.Random(32)
+
+    def paint(r, x, y):
+        a = math.atan2(y - 15.5, x - 15.5)
+        if r > 0.92:
+            return jitter(rng, (80, 80, 78), 5)
+        if 0.6 < r < 0.72:
+            return jitter(rng, (142, 142, 138), 5)
+        if abs(r - 0.42) < 0.06 and abs(((a + math.pi / 4) % (math.pi / 2)) - math.pi / 4) < 0.2:
+            return (196, 196, 192, 255)
+        return jitter(rng, (104, 104, 102), 6)
+    return paint
+
+
+def cart_assembler_top_texture():
+    """Dark riveted steel with a lighter cross plate where the rail sits."""
+    rng = random.Random(41)
     img = Image.new("RGBA", (16, 16))
     px = img.load()
     for y in range(16):
         for x in range(16):
-            d = math.hypot(x - 7.5, y - 7.5)
-            base = (104, 104, 102)
-            if 5.2 < d < 6.6:
-                base = (140, 140, 136)
-            elif d >= 7.2:
-                base = (84, 84, 82)
-            px[x, y] = jitter(rng, base, 6)
-    for (x, y) in ((4, 4), (11, 4), (4, 11), (11, 11)):
-        px[x, y] = (190, 190, 186, 255)
+            base = (70, 72, 76)
+            if 5 <= x <= 10 or 5 <= y <= 10:
+                base = (110, 112, 116)
+            if x in (0, 15) or y in (0, 15):
+                base = (150, 150, 152)
+            px[x, y] = jitter(rng, base, 5)
+    for (x, y) in ((2, 2), (13, 2), (2, 13), (13, 13)):
+        px[x, y] = (200, 200, 196, 255)
     return img
 
 
@@ -858,7 +940,7 @@ def main():
     save(saw_blade_texture(), "block/saw_blade.png")
     save(funnel_mouth_texture(), "block/funnel_mouth.png")
     save(crushing_rim_texture(), "block/crushing_rim.png")
-    save(crushing_face_texture(), "block/crushing_face.png")
+    save(cart_assembler_top_texture(), "block/cart_assembler_top.png")
 
     # Half-height machines stand on a petrified oak slab, a block that never
     # generates; draw its bottom half as nothing so only our model shows.
@@ -879,6 +961,8 @@ def main():
     block_model("water_wheel", water_wheel_model())
     block_model("large_water_wheel", large_water_wheel_model())
     block_model("crushing_wheel", crushing_wheel_model())
+    block_model("cart_assembler", cart_assembler_model("minecraft:block/redstone_lamp"))
+    block_model("cart_assembler_on", cart_assembler_model("minecraft:block/redstone_lamp_on"))
     block_model("depot", depot_model())
     block_model("sail", model(SAIL_TEX, sail_elements(upright=True)), dyed=True)
     block_model("shaft_half_neg", shaft_half(0, 8))
@@ -931,6 +1015,9 @@ def main():
     flat_item("iron_sheet", sheet_texture((230, 230, 230), (190, 190, 192), (120, 120, 126)))
     flat_item("copper_sheet", sheet_texture((240, 160, 120), (200, 110, 76), (140, 70, 50)))
     flat_item("gold_sheet", sheet_texture((255, 246, 150), (240, 200, 60), (180, 120, 30)))
+
+    for name, (sides, size, paint) in CAPS.items():
+        save(cap_texture(sides, size, paint), f"block/{name}.png")
 
     count = sum(1 for _ in PACK.rglob("*") if _.is_file())
     print(f"Wrote {count} files to {PACK}")

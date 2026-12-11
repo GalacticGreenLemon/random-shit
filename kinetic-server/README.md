@@ -101,6 +101,20 @@ turns anything at the network's speed (a carousel, a rotating door, a turntable)
 Blocks that hold items or text (chests, signs, banners...) and other machines aren't picked
 up. A build touching the ground is usually too big, so keep a gap underneath.
 
+## Minecart contraptions
+
+1. Put a **Cart Assembler** in the ground and a rail on top of it, part of your track.
+2. Build on top of that rail: every block connected to the block above the rail comes along
+   (up to 256, same rules as bearings).
+3. Power the assembler with redstone. The next minecart that rolls over it (or is placed on
+   it) picks the whole build up and carries it. The blocks turn with the cart on curves.
+4. A second, **unpowered** Cart Assembler further along the track stops a loaded cart and
+   puts the build back down on its rail, turned to match the way the cart was going.
+
+Nobody can ride a loaded cart (the blocks take the seat). Breaking or killing a loaded cart
+puts its blocks down where it is (anything that doesn't fit drops as items). A loaded cart
+keeps its blocks through chunk unloads and restarts. Furnace minecarts can carry builds too.
+
 ## Items
 
 | Item | What it does |
@@ -128,6 +142,7 @@ up. A build touching the ground is usually too big, so keep a gap underneath.
 | Conveyor Belt | Half a block tall. Carries items, mobs and players. Delivers into chests, hoppers, furnaces, mills and depots at the end. Belts in a line drive each other. |
 | Depot | Half-height stand that holds one stack. Right-click to put items on or take them off; items dropped on it or delivered by a belt land on it. A press above works on it, and the results wait on the depot. |
 | Funnel | Needs no power. Place it against a chest, furnace, depot or machine: it takes items out and puts them in front of it (into a chest or machine, onto a belt, or onto the ground). Right-click with an empty hand to flip it: it then pulls items lying in front of it into what's behind. Redstone pauses it. |
+| Cart Assembler | Needs no rotation. Goes under a rail. Powered by redstone, it loads the build above the rail onto the next minecart; unpowered, it stops a loaded cart and unloads it. See [Minecart contraptions](#minecart-contraptions). |
 | Wrench | Right-click: rotate a machine. Sneak + right-click: pick it up. |
 | Machine Casing, Iron/Copper/Gold Sheet | Crafting materials. |
 
@@ -159,6 +174,7 @@ All recipes are in the recipe book (players learn them on join).
 | Industrial Fan | copper sheets top, left and right; shaft centre; casing bottom |
 | Mechanical Saw | iron sheets top, left and right; shaft centre; casing bottom |
 | 2× Funnel | iron sheet above dried kelp |
+| Cart Assembler | rail / machine casing / redstone, stacked vertically |
 | 4× Conveyor Belt | 3 dried kelp on top, shaft / casing / shaft below |
 | Depot | machine casing + smooth stone slab (shapeless) |
 | Wrench | nugget _ nugget / _ ingot _ / _ stick _ |
@@ -221,9 +237,19 @@ With a vanilla 26.4 client joining that server:
   and the wheel tops into a chest below; a large water wheel turned by a one-sided waterfall
   (6 RPM, 384 SU) and stopping when a block is in its way; the shaft, belt and crushing
   wheel placement helpers, and sneaking to skip them
+- a minecart rolling over a powered cart assembler picking up a 5-block build, carrying it
+  round a curve (the blocks turn with it), and an unpowered assembler stopping it and putting
+  the build down turned to match; a loaded cart keeping its blocks through a restart, and
+  killing it putting them back down
+- belt arrows pointing the way things move, and close-ups of cogwheels, the large cogwheel,
+  crushing wheels and the saw with no flickering faces
 
 ## Changelog
 
+- **0.7.0**: **Minecart contraptions** with the new **Cart Assembler**. Fixed belt arrows
+  pointing backwards. Fixed flickering, see-through faces on cogwheels, the large cogwheel,
+  water wheels, crushing wheels, belts, the drill, press, hand crank and saw (the round parts
+  are now drawn as clean discs). The saw blade is round now.
 - **0.6.0**: **Crushing Wheels** and the **Large Water Wheel**. Placement helpers for shaft
   lines (click the side of a shaft to continue the line), belts (click the top or end to
   extend it) and crushing wheel pairs. Sneak to place without helpers.
@@ -250,4 +276,6 @@ With a vanilla 26.4 client joining that server:
 
 ## Ideas for next
 
-Deployer-style "use item" arm, belts that span multiple blocks, item vault, steam engine, a mixer and basin, a pondering-style guide book.
+Mixer and basin, Deployer-style "use item" arm, belts that span multiple blocks, item vault,
+steam engine, carts pushing machines (drills and saws on a moving cart), a pondering-style
+guide book.

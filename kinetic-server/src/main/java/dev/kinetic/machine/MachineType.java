@@ -2,6 +2,7 @@ package dev.kinetic.machine;
 
 import dev.kinetic.item.KItem;
 import dev.kinetic.machine.impl.Clutch;
+import dev.kinetic.machine.impl.CartAssembler;
 import dev.kinetic.machine.impl.Conveyor;
 import dev.kinetic.machine.impl.CrushingWheel;
 import dev.kinetic.machine.impl.LargeWaterWheel;
@@ -54,7 +55,8 @@ public enum MachineType {
     FAN(KItem.FAN, OrientKind.FACING, Material.COPPER_BLOCK, 16, Fan::new),
     CONVEYOR(KItem.CONVEYOR, OrientKind.PLAYER_HORIZONTAL, Material.BLACK_WOOL, 10, Conveyor::new, Shape.LOW),
     DEPOT(KItem.DEPOT, OrientKind.NONE, Material.SMOOTH_STONE, 10, Depot::new, Shape.LOW),
-    FUNNEL(KItem.FUNNEL, OrientKind.FACING, Material.ANDESITE, 8, Funnel::new);
+    FUNNEL(KItem.FUNNEL, OrientKind.FACING, Material.ANDESITE, 8, Funnel::new),
+    CART_ASSEMBLER(KItem.CART_ASSEMBLER, OrientKind.NONE, Material.IRON_BLOCK, 14, CartAssembler::new);
 
     /** The invisible block that gives a machine its collision. */
     public enum Shape {

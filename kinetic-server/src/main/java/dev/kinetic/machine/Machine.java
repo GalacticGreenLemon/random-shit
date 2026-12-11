@@ -252,6 +252,10 @@ public abstract class Machine {
     public void onPlaced(ItemStack item) {
     }
 
+    /** Called once with the player who placed it (not for machines placed by commands or contraptions). */
+    public void onPlacedBy(Player player) {
+    }
+
     /** The item it drops when broken or picked up. */
     public ItemStack dropItem() {
         return type.item().stack();

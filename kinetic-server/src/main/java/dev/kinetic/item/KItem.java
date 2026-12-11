@@ -47,6 +47,7 @@ public enum KItem {
     CONVEYOR("Conveyor Belt", Text.BRASS, "Moves anything on top of it.", "Delivers into chests and machines.", "Uses 1 SU/RPM per segment."),
     DEPOT("Depot", Text.BRASS, "Holds a stack of items.", "A Power Press directly above works on it.", "Right-click to put items on or take them off."),
     FUNNEL("Funnel", Text.BRASS, "Place it on a chest, depot or machine.", "Takes items out and puts them in front;", "right-click to make it put items in instead.", "Redstone pauses it. Needs no power."),
+    CART_ASSEMBLER("Cart Assembler", Text.BRASS, "Put it under a rail. Powered by redstone,", "a minecart rolling over picks up the build", "standing on the rail above. Unpowered,", "a loaded minecart stops and unloads here."),
     WRENCH("Wrench", NamedTextColor.WHITE, "Right-click a machine to rotate it.", "Sneak + right-click to pick it up.", "Hold it to read speed and stress."),
     MACHINE_CASING("Machine Casing", NamedTextColor.WHITE, "A sturdy frame for building machines."),
     IRON_SHEET("Iron Sheet", NamedTextColor.WHITE, "Made in a Power Press."),

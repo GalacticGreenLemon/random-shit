@@ -68,6 +68,10 @@ public final class Contraption {
     private final Axis axis;
     private final List<Piece> pieces;
     private final List<Display> displays = new ArrayList<>();
+    /** The point offsets turn around, in block units from the anchor block's corner. */
+    private final Vector3f pivot = new Vector3f(0.5f);
+    /** Added after turning: where the displays sit relative to the pivot. */
+    private final Vector3f shift = new Vector3f();
 
     private Contraption(Axis axis, List<Piece> pieces) {
         this.axis = axis;
@@ -80,6 +84,20 @@ public final class Contraption {
 
     public int size() {
         return pieces.size();
+    }
+
+    /**
+     * Where it turns around and where its displays stand. A bearing's
+     * contraption turns around the bearing's centre, with the displays there;
+     * one on a minecart turns around the cart, with the displays riding it.
+     */
+    public void setPivot(Vector3f pivot, Vector3f shift) {
+        this.pivot.set(pivot);
+        this.shift.set(shift);
+    }
+
+    public List<Display> displays() {
+        return Collections.unmodifiableList(displays);
     }
 
     /** Sails, plus wool blocks (which work as sails too). */
@@ -199,17 +217,27 @@ public final class Contraption {
         if (p.isSail()) {
             // An item display draws its model around its origin, turned 180
             // degrees around Y (undone on the right, as for machine parts).
-            Vector3f centre = new Vector3f(p.offset().x, p.offset().y, p.offset().z).rotate(q);
+            Vector3f centre = new Vector3f(p.offset().x + 0.5f, p.offset().y + 0.5f, p.offset().z + 0.5f)
+                    .sub(pivot).rotate(q).add(shift);
             return new Transformation(centre, new Quaternionf(q).mul(Orient.facing(p.sail())), new Vector3f(1),
                     new Quaternionf().rotationY((float) Math.PI));
         }
-        // The display draws the block from its origin (the bearing's centre) to
-        // +1 on each axis; move that corner to where the block's corner ends up.
-        Vector3f corner = new Vector3f(p.offset().x - 0.5f, p.offset().y - 0.5f, p.offset().z - 0.5f).rotate(q);
+        // The display draws the block from its origin (the pivot) to +1 on each
+        // axis; move that corner to where the block's corner ends up.
+        Vector3f corner = new Vector3f(p.offset().x, p.offset().y, p.offset().z).sub(pivot).rotate(q).add(shift);
         return new Transformation(corner, q, new Vector3f(1), new Quaternionf());
     }
 
     public void spawn(Location pivot, double angle) {
+        spawn(pivot, null, angle);
+    }
+
+    /** Spawns the displays as passengers of {@code vehicle}, so the client moves them with it. */
+    public void spawnRiding(org.bukkit.entity.Entity vehicle, double angle) {
+        spawn(vehicle.getLocation(), vehicle, angle);
+    }
+
+    private void spawn(Location pivot, org.bukkit.entity.Entity vehicle, double angle) {
         despawn();
         for (Piece p : pieces) {
             Display d;
@@ -225,6 +253,7 @@ public final class Contraption {
                     setup(e, p, angle);
                 });
             }
+            if (vehicle != null) vehicle.addPassenger(d);
             displays.add(d);
         }
     }
