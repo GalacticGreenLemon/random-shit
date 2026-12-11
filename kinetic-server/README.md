@@ -62,7 +62,19 @@ the zip's `assets/kinetic` folder into yours and set `mode: off`.
 - Two sources turning against each other, gears locked in a loop, or anything above 256 RPM
   **jams** the network.
 - Hold a **Wrench** and look at a machine to see speed and stress in the action bar.
-- Placing a cogwheel against a large cogwheel puts it in the diagonal spot where they mesh.
+
+### Placement helpers
+
+Placing things against machines puts them where you most likely want them
+(sneak while placing to skip this and place plainly):
+
+- a shaft, cogwheel, clutch, gearshift or gauge against the **side of a shaft line**
+  goes on the end of that line (the end nearest where you clicked)
+- a conveyor against the **top or end of a belt** makes the belt longer
+- a cogwheel against a large cogwheel goes in the diagonal spot where they mesh;
+  same-size cogwheels against a rim go where they mesh
+- a crushing wheel against a crushing wheel's side goes across a one-block gap, paired
+- a sail against a sail grows the blade
 - A **clutch** disconnects while it gets redstone; a **gearshift** reverses everything past it.
   A **speedometer** and **stressometer** are shafts with a dial.
 
@@ -102,10 +114,12 @@ up. A build touching the ground is usually too big, so keep a gap underneath.
 | Stressometer | A shaft with a dial reading how much of the network's stress capacity is used. |
 | Hand Crank | Right-click to turn (sneak for reverse). 32 RPM, 256 SU while cranked. |
 | Water Wheel | Turned by flowing or falling water around its rim. Up to 16 RPM, 16 SU/RPM. |
+| Large Water Wheel | Three blocks across. Turned by water moving through the eight blocks around its middle, which must be clear (air or water). Slower but much stronger: up to 8 RPM, 64 SU/RPM. Water pouring on the top runs down both sides and cancels out, so send it down one side. |
 | Windmill Bearing | Turns sails built on its front (see above). A quarter RPM per sail, up to 24 RPM. |
 | Mechanical Bearing | Turns whatever is built on its front at the shaft's speed. |
 | Sail | Blade material for windmills. Dye it in place. |
 | Infinite Motor | Admin-only source, unlimited stress. Right-click / sneak-right-click to change speed. |
+| Crushing Wheel | Place two with a one-block gap between them and power one: they turn each other, in opposite directions. Items dropped into the gap or onto the wheels are crushed and fall out underneath (into a chest, depot, mill or belt below, or onto the floor). More from ores than the mill (plus a little stone), and it also breaks down diamond and emerald ore, ancient debris, raw ore (into nuggets: about a sixth more metal than smelting), deepslate, tuff, prismarine, quartz and amethyst blocks. Mobs in the gap get hurt. 6 SU/RPM each. |
 | Grinding Mill | Grinds items dropped on top or fed by conveyor: ores (extra raw ore), cobble → gravel → sand, flowers → dye, bones, blaze rods, wool → string... Output goes to a neighbouring chest, mill or conveyor. Power from below or from meshing cogwheels. |
 | Power Press | Presses what is directly below it: a **Depot**, items riding a **Conveyor Belt**, or items lying on the ground. A whole stack per stroke: ingots → sheets, 9 nuggets → ingot, sugar cane → paper, etc. |
 | Rotary Drill | Breaks the block in front of it (iron-pickaxe drops). Hurts mobs in the way. |
@@ -134,9 +148,11 @@ All recipes are in the recipe book (players learn them on join).
 | Stressometer | speedometer + iron sheet (shapeless) |
 | Hand Crank | 3 planks on top, shaft below the right one |
 | Water Wheel | shaft surrounded by 8 planks |
+| Large Water Wheel | water wheel in the middle, logs on the sides, planks in the corners |
 | Windmill Bearing | wooden slab / machine casing / shaft, stacked vertically |
 | Mechanical Bearing | iron sheet / machine casing / shaft, stacked vertically |
 | 2× Sail | stick, wool, stick in a row |
+| 2× Crushing Wheel | shaft in the middle, cobblestone on the sides, iron sheets in the corners |
 | Grinding Mill | grindstone + machine casing + cogwheel (shapeless) |
 | Power Press | shaft / machine casing / iron block, stacked vertically |
 | Rotary Drill | iron sheets top, left and right; iron ingot centre; casing bottom |
@@ -201,9 +217,16 @@ With a vanilla 26.4 client joining that server:
   and a gearshift flipping the direction under redstone; both gauges' needles; a funnel
   emptying one chest into another, then (flipped by right-clicking) pulling dropped items
   into a chest, and pausing under redstone
+- a crushing wheel pair driving each other, crushing cobblestone and iron ore from the gap
+  and the wheel tops into a chest below; a large water wheel turned by a one-sided waterfall
+  (6 RPM, 384 SU) and stopping when a block is in its way; the shaft, belt and crushing
+  wheel placement helpers, and sneaking to skip them
 
 ## Changelog
 
+- **0.6.0**: **Crushing Wheels** and the **Large Water Wheel**. Placement helpers for shaft
+  lines (click the side of a shaft to continue the line), belts (click the top or end to
+  extend it) and crushing wheel pairs. Sneak to place without helpers.
 - **0.5.0**: new **Mechanical Saw** (fells whole trees, cuts crops; facing up it saws logs
   into planks), **Funnel** (moves items in or out of chests and machines with no power),
   **Clutch** and **Gearshift** (redstone control), and **Speedometer** / **Stressometer**

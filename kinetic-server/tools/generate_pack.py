@@ -152,6 +152,74 @@ def large_cogwheel_model():
     return model({"axle": AXLE, "disc": SPRUCE_LOG, "hub": SPRUCE, "teeth": SPRUCE, "particle": SPRUCE}, els, big=True)
 
 
+ROTATIONS = (-45, -22.5, 0, 22.5)
+
+
+def around(make):
+    """Sixteen copies of a box around the Y axis, one every 22.5 degrees.
+
+    make(base) builds the box at base angle 0, 90, 180 or 270 (pointing +X,
+    +Z, -X, -Z); each is then turned by the four allowed element angles."""
+    out = []
+    for base in range(4):
+        for angle in ROTATIONS:
+            e = make(base)
+            if angle:
+                e["rotation"] = {"origin": [8, 8, 8], "axis": "y", "angle": angle, "rescale": False}
+            out.append(e)
+    return out
+
+
+def _at(base, r0, r1, w0, w1, y0, y1, tex):
+    """A box from radius r0 to r1 and width w0..w1 (around the centre line) at a base angle."""
+    if base == 0:
+        return el((8 + r0, y0, 8 + w0), (8 + r1, y1, 8 + w1), tex)
+    if base == 1:
+        return el((8 + w0, y0, 8 + r0), (8 + w1, y1, 8 + r1), tex)
+    if base == 2:
+        return el((8 - r1, y0, 8 + w0), (8 - r0, y1, 8 + w1), tex)
+    return el((8 + w0, y0, 8 - r1), (8 + w1, y1, 8 - r0), tex)
+
+
+def solid_disc(radius, y0, y1, tex):
+    """A sixteen-sided disc. The overlapping boxes' flat faces are staggered
+    a hair apart so they don't flicker against each other."""
+    out = []
+    w = radius * 0.2
+    for i, angle in enumerate((0, 22.5, 45, -22.5)):
+        e = 0.01 * i
+        for box in (el((8 - radius, y0 - e, 8 - w), (8 + radius, y1 + e, 8 + w), tex),
+                    el((8 - w, y0 - e - 0.005, 8 - radius), (8 + w, y1 + e + 0.005, 8 + radius), tex)):
+            if angle:
+                box["rotation"] = {"origin": [8, 8, 8], "axis": "y", "angle": angle, "rescale": False}
+            out.append(box)
+    return out
+
+
+def crushing_wheel_model():
+    # Nearly a block in radius: two wheels two blocks apart almost touch in the gap.
+    els = [axle(lo=-0.5, hi=16.5)]
+    els += solid_disc(14.5, 1, 15, {"*": "rim", "up": "face", "down": "face"})
+    els += solid_disc(4.5, 0.4, 15.6, {"*": "hub", "up": "hub_face", "down": "hub_face"})
+    return model({"rim": f"{NS}:block/crushing_rim", "face": f"{NS}:block/crushing_face",
+                  "hub": IRON, "hub_face": AXLE, "axle": AXLE, "particle": ANDESITE}, els, big=True)
+
+
+def large_water_wheel_model():
+    # Three blocks across. Sixteen paddles between two rims, spokes on both sides.
+    els = [axle(lo=-0.5, hi=16.5, r=2.5)]
+    els += solid_disc(5, 0.5, 15.5, "hub")
+    els += around(lambda b: _at(b, 13.5, 23.5, -0.75, 0.75, 1.5, 14.5, "paddle"))
+    for y0, y1 in ((0.5, 2.5), (13.5, 15.5)):
+        els += around(lambda b, y0=y0, y1=y1: _at(b, 21.5, 23.5, -4.7, 4.7, y0, y1, "rim"))
+        for angle in (0, 45):
+            r = ("y", angle) if angle else None
+            els.append(el((-13, y0 + 0.25, 7), (29, y1 - 0.25, 9), "spoke", rot=r))
+            els.append(el((7, y0 + 0.25, -13), (9, y1 - 0.25, 29), "spoke", rot=r))
+    return model({"axle": AXLE, "hub": SPRUCE_LOG, "paddle": SPRUCE, "rim": SPRUCE_LOG,
+                  "spoke": "minecraft:block/stripped_dark_oak_log", "particle": SPRUCE}, els, big=True)
+
+
 def gearbox_model():
     return model({"all": GEARBOX, "particle": GEARBOX}, [el((0, 0, 0), (16, 16, 16), "all", uv_full=True)])
 
@@ -640,6 +708,38 @@ def saw_blade_texture():
     return img
 
 
+def crushing_rim_texture():
+    """Stone with deep grooves running along the axle: the wheel's grip."""
+    rng = random.Random(31)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            band = x % 4
+            base = (128, 128, 124) if band in (1, 2) else (92, 92, 90) if band == 3 else (150, 150, 146)
+            px[x, y] = jitter(rng, base, 7)
+    return img
+
+
+def crushing_face_texture():
+    """The flat side: dark stone with a lighter ring and four bolts."""
+    rng = random.Random(32)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            d = math.hypot(x - 7.5, y - 7.5)
+            base = (104, 104, 102)
+            if 5.2 < d < 6.6:
+                base = (140, 140, 136)
+            elif d >= 7.2:
+                base = (84, 84, 82)
+            px[x, y] = jitter(rng, base, 6)
+    for (x, y) in ((4, 4), (11, 4), (4, 11), (11, 11)):
+        px[x, y] = (190, 190, 186, 255)
+    return img
+
+
 def funnel_mouth_texture():
     img = Image.new("RGBA", (16, 16))
     px = img.load()
@@ -757,6 +857,8 @@ def main():
     save(saw_top_texture(), "block/saw_top.png")
     save(saw_blade_texture(), "block/saw_blade.png")
     save(funnel_mouth_texture(), "block/funnel_mouth.png")
+    save(crushing_rim_texture(), "block/crushing_rim.png")
+    save(crushing_face_texture(), "block/crushing_face.png")
 
     # Half-height machines stand on a petrified oak slab, a block that never
     # generates; draw its bottom half as nothing so only our model shows.
@@ -775,6 +877,8 @@ def main():
     block_model("gearbox", gearbox_model())
     block_model("machine_casing", casing_model())
     block_model("water_wheel", water_wheel_model())
+    block_model("large_water_wheel", large_water_wheel_model())
+    block_model("crushing_wheel", crushing_wheel_model())
     block_model("depot", depot_model())
     block_model("sail", model(SAIL_TEX, sail_elements(upright=True)), dyed=True)
     block_model("shaft_half_neg", shaft_half(0, 8))

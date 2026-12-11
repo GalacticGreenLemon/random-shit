@@ -5,6 +5,8 @@ import dev.kinetic.machine.CogKind;
 import dev.kinetic.machine.Machine;
 import dev.kinetic.machine.MachineManager;
 import dev.kinetic.machine.MachineType;
+import dev.kinetic.machine.impl.Conveyor;
+import dev.kinetic.machine.impl.CrushingWheel;
 import dev.kinetic.machine.impl.Sail;
 import dev.kinetic.util.Orient;
 import dev.kinetic.util.Text;
@@ -46,13 +48,24 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.util.BoundingBox;
 
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** Placing, using, wrenching and creative-breaking machines. */
 public final class MachineListener implements Listener {
     private final MachineManager manager;
+    /** Machines with an axle straight through them: a shaft line passes through these. */
+    private static final Set<MachineType> INLINE = EnumSet.of(MachineType.SHAFT, MachineType.COGWHEEL,
+            MachineType.LARGE_COGWHEEL, MachineType.CLUTCH, MachineType.GEARSHIFT, MachineType.SPEEDOMETER,
+            MachineType.STRESSOMETER, MachineType.WATER_WHEEL, MachineType.LARGE_WATER_WHEEL,
+            MachineType.CRUSHING_WHEEL);
+    /** What the shaft helper places: things that sit on a shaft line. */
+    private static final Set<MachineType> LINE_PIECES = EnumSet.of(MachineType.SHAFT, MachineType.COGWHEEL,
+            MachineType.LARGE_COGWHEEL, MachineType.CLUTCH, MachineType.GEARSHIFT, MachineType.SPEEDOMETER,
+            MachineType.STRESSOMETER);
     /** Tick a player's main-hand click was handled, so the off-hand echo can be swallowed. */
     private final Map<UUID, Integer> handled = new HashMap<>();
 
@@ -145,6 +158,53 @@ public final class MachineListener implements Listener {
         return out;
     }
 
+    /**
+     * The way along {@code axis} the player means: towards the end of the
+     * face they clicked, or the way they look when they clicked its middle.
+     */
+    private static BlockFace alongAxis(Axis axis, Vector hit, Player p) {
+        BlockFace pos = Orient.positiveFace(axis);
+        double d = (hit.getX() - 0.5) * pos.getModX() + (hit.getY() - 0.5) * pos.getModY() + (hit.getZ() - 0.5) * pos.getModZ();
+        return towardsLook(pos, d, p);
+    }
+
+    /** {@code face} or its opposite: by the sign of {@code d}, or the player's look when it's near zero. */
+    private static BlockFace towardsLook(BlockFace face, double d, Player p) {
+        if (Math.abs(d) < 0.15) {
+            Vector look = p.getLocation().getDirection();
+            d = look.getX() * face.getModX() + look.getY() * face.getModY() + look.getZ() * face.getModZ();
+        }
+        return d >= 0 ? face : face.getOppositeFace();
+    }
+
+    /** The free block past the end of the shaft line through {@code from}, or null if something's in the way. */
+    private Block lineEnd(Block from, BlockFace dir, Axis axis) {
+        for (int i = 1; i <= 64; i++) {
+            Block b = from.getRelative(dir, i);
+            Machine m = manager.at(b);
+            if (m != null) {
+                if (m.axis() == axis && INLINE.contains(m.type())) continue;
+                return null;
+            }
+            return b.isReplaceable() && !MachineType.Shape.isMachineBlock(b.getType()) ? b : null;
+        }
+        return null;
+    }
+
+    /** The free block past the end of the belt through {@code from}, or null. */
+    private Block beltEnd(Block from, BlockFace dir, BlockFace facing) {
+        for (int i = 1; i <= 64; i++) {
+            Block b = from.getRelative(dir, i);
+            Machine m = manager.at(b);
+            if (m != null) {
+                if (m instanceof Conveyor c && c.facing() == facing) continue;
+                return null;
+            }
+            return b.isReplaceable() && !MachineType.Shape.isMachineBlock(b.getType()) ? b : null;
+        }
+        return null;
+    }
+
     /** The first of {@code options} that leaves a free spot, or null. */
     private static Block firstFree(Block from, List<BlockFace> options) {
         for (BlockFace f : options) {
@@ -159,6 +219,7 @@ public final class MachineListener implements Listener {
         Consumer<Machine> orient = null;
         Machine on = manager.at(clicked);
         Vector at = hit != null ? hit : new Vector(0.5, 0.5, 0.5);
+        if (p.isSneaking()) on = null; // sneaking places plainly, without the helpers below
         if (type == MachineType.SAIL && on instanceof Sail sail) {
             // Sails grow across their own plane, like building a blade.
             BlockFace normal = sail.facing();
@@ -188,6 +249,37 @@ public final class MachineListener implements Listener {
                 target = placingLarge ? clicked.getRelative(face, 2) : clicked.getRelative(face);
                 orient = m -> m.setAxis(a);
             }
+        } else if (LINE_PIECES.contains(type) && on != null && INLINE.contains(on.type())
+                && Orient.axisOf(face) != on.axis()
+                && !(type.orient() == dev.kinetic.machine.OrientKind.AXIS_HORIZONTAL && on.axis() == Axis.Y)) {
+            // Clicking the side of a shaft line continues the line at its end.
+            Axis a = on.axis();
+            Block spot = lineEnd(clicked, alongAxis(a, at, p), a);
+            if (spot == null) {
+                p.sendActionBar(Text.info("No room at the end of that shaft (sneak to place it here)"));
+                return;
+            }
+            target = spot;
+            orient = m -> m.setAxis(a);
+        } else if (type == MachineType.CONVEYOR && on instanceof Conveyor belt
+                && (face == BlockFace.UP || Orient.axisOf(face) == Orient.axisOf(belt.facing()))) {
+            // Clicking the top or an end of a belt makes it longer.
+            BlockFace f = belt.facing();
+            BlockFace dir = face != BlockFace.UP ? face
+                    : towardsLook(f, (at.getX() - 0.5) * f.getModX() + (at.getZ() - 0.5) * f.getModZ(), p);
+            Block spot = beltEnd(clicked, dir, f);
+            if (spot == null) {
+                p.sendActionBar(Text.info("No room at the end of that belt (sneak to place it here)"));
+                return;
+            }
+            target = spot;
+            orient = m -> m.setFacing(f);
+        } else if (type == MachineType.CRUSHING_WHEEL && on instanceof CrushingWheel
+                && Orient.axisOf(face) != on.axis() && Orient.axisOf(face) != Axis.Y) {
+            // The partner wheel goes across a one-block gap, on the same axis.
+            Axis a = on.axis();
+            target = clicked.getRelative(face, 2);
+            orient = m -> m.setAxis(a);
         }
         if (!target.isReplaceable() || MachineType.Shape.isMachineBlock(target.getType())) return;
         if (target.getY() < target.getWorld().getMinHeight() || target.getY() >= target.getWorld().getMaxHeight()) return;

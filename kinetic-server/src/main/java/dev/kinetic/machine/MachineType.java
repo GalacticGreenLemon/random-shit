@@ -3,6 +3,8 @@ package dev.kinetic.machine;
 import dev.kinetic.item.KItem;
 import dev.kinetic.machine.impl.Clutch;
 import dev.kinetic.machine.impl.Conveyor;
+import dev.kinetic.machine.impl.CrushingWheel;
+import dev.kinetic.machine.impl.LargeWaterWheel;
 import dev.kinetic.machine.impl.Funnel;
 import dev.kinetic.machine.impl.Gauge;
 import dev.kinetic.machine.impl.Gearshift;
@@ -39,10 +41,12 @@ public enum MachineType {
     STRESSOMETER(KItem.STRESSOMETER, OrientKind.AXIS_HORIZONTAL, Material.SPRUCE_PLANKS, 12, (m, p) -> new Gauge(m, p, true)),
     HAND_CRANK(KItem.HAND_CRANK, OrientKind.FACING, Material.SPRUCE_PLANKS, 8, HandCrank::new),
     WATER_WHEEL(KItem.WATER_WHEEL, OrientKind.AXIS_HORIZONTAL, Material.SPRUCE_PLANKS, 14, WaterWheel::new),
+    LARGE_WATER_WHEEL(KItem.LARGE_WATER_WHEEL, OrientKind.AXIS_HORIZONTAL, Material.SPRUCE_PLANKS, 20, LargeWaterWheel::new),
     WINDMILL(KItem.WINDMILL, OrientKind.FACING, Material.SPRUCE_PLANKS, 16, Windmill::new),
     MECHANICAL_BEARING(KItem.MECHANICAL_BEARING, OrientKind.FACING, Material.ANDESITE, 16, MechanicalBearing::new),
     SAIL(KItem.SAIL, OrientKind.FACING, Material.WHITE_WOOL, 6, Sail::new),
     INFINITE_MOTOR(KItem.INFINITE_MOTOR, OrientKind.FACING_INTO, Material.IRON_BLOCK, 20, InfiniteMotor::new),
+    CRUSHING_WHEEL(KItem.CRUSHING_WHEEL, OrientKind.AXIS_HORIZONTAL, Material.POLISHED_ANDESITE, 18, CrushingWheel::new),
     MILL(KItem.MILL, OrientKind.AXIS_Y, Material.ANDESITE, 18, Mill::new),
     PRESS(KItem.PRESS, OrientKind.AXIS_HORIZONTAL, Material.IRON_BLOCK, 20, Press::new),
     DRILL(KItem.DRILL, OrientKind.FACING, Material.IRON_BLOCK, 18, Drill::new),

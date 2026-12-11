@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
-/** Recipes for the mill, press and fan. */
+/** Recipes for the mill, crushing wheels, press, saw and fan. */
 public final class Processing {
     public record Output(ItemStack stack, double chance) {
     }
@@ -35,6 +35,7 @@ public final class Processing {
     private static final Map<Material, List<Output>> WASH = new EnumMap<>(Material.class);
     private static final Map<Material, ItemStack> SMELT = new EnumMap<>(Material.class);
     private static final Map<Material, SawRecipe> SAW = new EnumMap<>(Material.class);
+    private static final Map<Material, List<Output>> CRUSH = new EnumMap<>(Material.class);
 
     private Processing() {
     }
@@ -49,6 +50,14 @@ public final class Processing {
 
     private static void mill(Material in, int ticks, Output... outputs) {
         MILL.put(in, new MillRecipe(List.of(outputs), ticks));
+    }
+
+    private static void crush(Material in, Output... outputs) {
+        CRUSH.put(in, List.of(outputs));
+    }
+
+    private static Material stoneOf(Material ore) {
+        return ore.name().startsWith("DEEPSLATE_") ? Material.COBBLED_DEEPSLATE : Material.COBBLESTONE;
     }
 
     public static void init() {
@@ -93,6 +102,38 @@ public final class Processing {
             if (m.name().startsWith("LEGACY_")) continue;
             if (m.name().endsWith("_WOOL")) mill(m, 30, out(Material.STRING, 4));
         }
+
+        // --- Crushing wheels: everything the mill does, ores with a better yield and a
+        // little stone, plus some things only the wheels can break down.
+        for (Map.Entry<Material, MillRecipe> e : MILL.entrySet()) {
+            List<Output> outs = new ArrayList<>(e.getValue().outputs());
+            String name = e.getKey().name();
+            if (name.endsWith("_ORE")) {
+                outs.add(new Output(outs.getFirst().stack(), 0.5));
+                Material stone = name.startsWith("DEEPSLATE_") ? Material.COBBLED_DEEPSLATE
+                        : name.startsWith("NETHER_") ? Material.NETHERRACK : Material.COBBLESTONE;
+                outs.add(out(stone, 1, 0.12));
+            }
+            CRUSH.put(e.getKey(), outs);
+        }
+        for (Material ore : List.of(Material.DIAMOND_ORE, Material.DEEPSLATE_DIAMOND_ORE))
+            crush(ore, out(Material.DIAMOND, 1), out(Material.DIAMOND, 1, 0.5), out(stoneOf(ore), 1, 0.12));
+        for (Material ore : List.of(Material.EMERALD_ORE, Material.DEEPSLATE_EMERALD_ORE))
+            crush(ore, out(Material.EMERALD, 1), out(Material.EMERALD, 1, 0.5), out(stoneOf(ore), 1, 0.12));
+        crush(Material.ANCIENT_DEBRIS, out(Material.NETHERITE_SCRAP, 1), out(Material.NETHERITE_SCRAP, 1, 0.1));
+        crush(Material.RAW_IRON, out(Material.IRON_NUGGET, 9), out(Material.IRON_NUGGET, 3, 0.5));
+        crush(Material.RAW_GOLD, out(Material.GOLD_NUGGET, 9), out(Material.GOLD_NUGGET, 3, 0.5));
+        crush(Material.RAW_COPPER, out(Material.COPPER_NUGGET, 9), out(Material.COPPER_NUGGET, 3, 0.5));
+        crush(Material.DEEPSLATE, out(Material.COBBLED_DEEPSLATE, 1));
+        crush(Material.COBBLED_DEEPSLATE, out(Material.GRAVEL, 1));
+        crush(Material.STONE, out(Material.COBBLESTONE, 1));
+        crush(Material.TUFF, out(Material.GRAVEL, 1), out(Material.FLINT, 1, 0.15));
+        crush(Material.PRISMARINE, out(Material.PRISMARINE_SHARD, 4), out(Material.PRISMARINE_CRYSTALS, 1, 0.25));
+        crush(Material.PRISMARINE_BRICKS, out(Material.PRISMARINE_SHARD, 9));
+        crush(Material.SEA_LANTERN, out(Material.PRISMARINE_CRYSTALS, 5), out(Material.PRISMARINE_SHARD, 4));
+        crush(Material.QUARTZ_BLOCK, out(Material.QUARTZ, 4));
+        crush(Material.AMETHYST_BLOCK, out(Material.AMETHYST_SHARD, 4));
+        crush(Material.BONE_BLOCK, out(Material.BONE_MEAL, 9), out(Material.BONE_MEAL, 3, 0.5));
 
         // --- Power press
         PRESS.put(Material.IRON_INGOT, new PressRecipe(1, KItem.IRON_SHEET.stack()));
@@ -148,6 +189,11 @@ public final class Processing {
 
     public static MillRecipe mill(ItemStack s) {
         return vanilla(s) ? MILL.get(s.getType()) : null;
+    }
+
+    /** What crushing wheels turn one of {@code s} into, or null. */
+    public static List<Output> crush(ItemStack s) {
+        return vanilla(s) ? CRUSH.get(s.getType()) : null;
     }
 
     public static PressRecipe press(ItemStack s) {

@@ -79,12 +79,16 @@ public final class Recipes {
         shapeless(plugin, KItem.STRESSOMETER, 1, exact(KItem.SPEEDOMETER), exact(KItem.IRON_SHEET));
         shaped(plugin, KItem.HAND_CRANK, 1, new String[]{"PPP", "  S"}, Map.of('P', planks, 'S', shaft));
         shaped(plugin, KItem.WATER_WHEEL, 1, new String[]{"PPP", "PSP", "PPP"}, Map.of('P', planks, 'S', shaft));
+        shaped(plugin, KItem.LARGE_WATER_WHEEL, 1, new String[]{"PLP", "LWL", "PLP"},
+                Map.of('P', planks, 'L', new RecipeChoice.MaterialChoice(Tag.LOGS), 'W', exact(KItem.WATER_WHEEL)));
         shaped(plugin, KItem.WINDMILL, 1, new String[]{"L", "C", "S"},
                 Map.of('L', new RecipeChoice.MaterialChoice(Tag.WOODEN_SLABS), 'C', casing, 'S', shaft));
         shaped(plugin, KItem.SAIL, 2, new String[]{"SWS"},
                 Map.of('S', mat(Material.STICK), 'W', new RecipeChoice.MaterialChoice(Tag.WOOL)));
         shaped(plugin, KItem.MECHANICAL_BEARING, 1, new String[]{"X", "C", "S"},
                 Map.of('X', exact(KItem.IRON_SHEET), 'C', casing, 'S', shaft));
+        shaped(plugin, KItem.CRUSHING_WHEEL, 2, new String[]{"XCX", "CSC", "XCX"},
+                Map.of('X', exact(KItem.IRON_SHEET), 'C', mat(Material.COBBLESTONE), 'S', shaft));
         shapeless(plugin, KItem.MILL, 1, mat(Material.GRINDSTONE), casing, cog);
         shaped(plugin, KItem.PRESS, 1, new String[]{"S", "C", "B"},
                 Map.of('S', shaft, 'C', casing, 'B', mat(Material.IRON_BLOCK)));

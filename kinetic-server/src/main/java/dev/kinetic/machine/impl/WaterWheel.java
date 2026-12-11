@@ -68,7 +68,7 @@ public class WaterWheel extends Machine {
     }
 
     /** Rough direction the water in this block is moving. */
-    private static Vector flow(Block water) {
+    static Vector flow(Block water) {
         if (!(water.getBlockData() instanceof Levelled lv)) return new Vector();
         int level = lv.getLevel();
         if (level >= 8) return new Vector(0, -1, 0);
