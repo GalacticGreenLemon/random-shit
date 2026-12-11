@@ -15,10 +15,13 @@ import org.bukkit.util.Vector;
 
 /**
  * Turned by water flowing past its rim. The direction comes from the water:
- * falling water on one side or a current over the top pushes it around.
+ * falling water on one side or a current over the top pushes a standing
+ * wheel around; a flat wheel (vertical axle) needs a current along one side.
  */
 public class WaterWheel extends Machine {
     private double generated;
+    /** Whether moving water touched it last time it looked (to explain a wheel that's stuck). */
+    private boolean wet;
 
     public WaterWheel(MachineManager manager, Pos pos) {
         super(manager, MachineType.WATER_WHEEL, pos);
@@ -53,6 +56,7 @@ public class WaterWheel extends Machine {
     private double computeSpeed() {
         Vector axisVec = Orient.vector(Orient.positiveFace(axis));
         double torque = 0;
+        wet = false;
         Block self = block();
         for (BlockFace face : Orient.SIX) {
             if (Orient.axisOf(face) == axis) continue;
@@ -60,6 +64,7 @@ public class WaterWheel extends Machine {
             if (b.getType() != Material.WATER) continue;
             Vector flow = flow(b);
             if (flow.lengthSquared() == 0) continue;
+            wet = true;
             Vector r = Orient.vector(face);
             torque += r.getCrossProduct(flow).dot(axisVec);
         }
@@ -95,6 +100,7 @@ public class WaterWheel extends Machine {
 
     @Override
     public String detail() {
-        return generated == 0 ? "No moving water around the rim" : null;
+        if (generated != 0) return null;
+        return wet ? "Water pushes both ways round it and cancels out: move it to one side of the flow" : "No moving water around the rim";
     }
 }

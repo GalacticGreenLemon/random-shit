@@ -127,8 +127,8 @@ keeps its blocks through chunk unloads and restarts. Furnace minecarts can carry
 | Speedometer | A shaft with a dial reading its speed (full scale 256 RPM). |
 | Stressometer | A shaft with a dial reading how much of the network's stress capacity is used. |
 | Hand Crank | Right-click to turn (sneak for reverse). 32 RPM, 256 SU while cranked. |
-| Water Wheel | Turned by flowing or falling water around its rim. Up to 16 RPM, 16 SU/RPM. |
-| Large Water Wheel | Three blocks across. Turned by water moving through the eight blocks around its middle, which must be clear (air or water). Slower but much stronger: up to 8 RPM, 64 SU/RPM. Water pouring on the top runs down both sides and cancels out, so send it down one side. |
+| Water Wheel | Turned by flowing or falling water around its rim. Placed against a wall or shaft it stands up; placed on the ground it lies flat (a vertical axle) and wants a current running past one side. Water pushing the same way on both sides cancels out, so put wheels at the edge of a stream, not in the middle. Up to 16 RPM, 16 SU/RPM. |
+| Large Water Wheel | Three blocks across. Turned by water moving through the eight blocks around its middle (which must be clear: air or water) or just past the outside of its rim. Slower but much stronger: up to 8 RPM, 64 SU/RPM. Stands up or lies flat like the small wheel. Standing, send a waterfall down one side (water poured on top runs down both sides and cancels out); lying flat, dig it in beside a stream. |
 | Windmill Bearing | Turns sails built on its front (see above). A quarter RPM per sail, up to 24 RPM. |
 | Mechanical Bearing | Turns whatever is built on its front at the shaft's speed. |
 | Sail | Blade material for windmills. Dye it in place. |
@@ -241,11 +241,17 @@ With a vanilla 26.4 client joining that server:
   round a curve (the blocks turn with it), and an unpowered assembler stopping it and putting
   the build down turned to match; a loaded cart keeping its blocks through a restart, and
   killing it putting them back down
+- water wheels lying flat: a small wheel and a large wheel beside a stream (8 RPM each), a
+  wheel placed on the ground from the client lying flat, and wheels in the middle of a wide
+  stream staying still with the "cancels out" hint; the standing large wheel still turning
 - belt arrows pointing the way things move, and close-ups of cogwheels, the large cogwheel,
   crushing wheels and the saw with no flickering faces
 
 ## Changelog
 
+- **0.8.0**: water wheels (small and large) can lie flat: place them on the ground, or turn
+  them with the wrench. A flat wheel turns from a current running past one side. The large
+  wheel also feels water just outside its rim. Wheels whose water cancels out now say so.
 - **0.7.0**: **Minecart contraptions** with the new **Cart Assembler**. Fixed belt arrows
   pointing backwards. Fixed flickering, see-through faces on cogwheels, the large cogwheel,
   water wheels, crushing wheels, belts, the drill, press, hand crank and saw (the round parts
