@@ -111,7 +111,7 @@ public class Mill extends Machine implements ItemAcceptor {
         }
         for (BlockFace f : Orient.HORIZONTAL) {
             if (manager.at(self.getRelative(f)) instanceof Conveyor) {
-                ItemMoves.drop(self.getRelative(f).getLocation().add(0.5, 1.05, 0.5), stack);
+                ItemMoves.drop(self.getRelative(f).getLocation().add(0.5, Conveyor.SURFACE + 0.05, 0.5), stack);
                 return;
             }
         }
@@ -152,6 +152,6 @@ public class Mill extends Machine implements ItemAcceptor {
 
     @Override
     public String detail() {
-        return input == null ? "Empty" : "Grinding " + input.getAmount() + "x " + input.getType().getKey().getKey().replace('_', ' ');
+        return input == null ? "Empty" : "Grinding " + input.getAmount() + "x " + dev.kinetic.util.Text.itemName(input);
     }
 }

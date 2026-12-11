@@ -5,7 +5,7 @@
     "grill": "minecraft:block/iron_bars",
     "hub": "minecraft:block/iron_block",
     "blade": "minecraft:block/copper_block",
-    "axle": "minecraft:block/iron_block",
+    "axle": "kinetic:block/axle",
     "particle": "kinetic:block/casing"
   },
   "elements": [

@@ -80,7 +80,7 @@ public final class MachineManager {
     }
 
     public Machine at(Block block) {
-        if (block.getType() != Material.BARRIER) return null;
+        if (!MachineType.Shape.isMachineBlock(block.getType())) return null;
         return machines.get(Pos.of(block));
     }
 
@@ -129,7 +129,7 @@ public final class MachineManager {
 
     // ---------------------------------------------------------- add / remove
 
-    /** Registers a machine and draws it. The block must already be a barrier. */
+    /** Registers a machine and draws it. The block must already be its collision block. */
     public void add(Machine m) {
         machines.put(m.pos, m);
         byChunk.computeIfAbsent(m.pos.chunk(), k -> new HashSet<>()).add(m);
@@ -172,7 +172,7 @@ public final class MachineManager {
             case NONE -> {
             }
         }
-        block.setType(Material.BARRIER, true);
+        block.setBlockData(type.shape().blockData(), true);
         add(m);
         return m;
     }
@@ -183,7 +183,7 @@ public final class MachineManager {
         m.onRemoved();
         remove(m);
         Block b = m.block();
-        if (b.getType() == Material.BARRIER) b.setType(Material.AIR, true);
+        if (MachineType.Shape.isMachineBlock(b.getType())) b.setType(Material.AIR, true);
         World w = c.getWorld();
         w.spawnParticle(Particle.BLOCK, c, 30, 0.3, 0.3, 0.3, 0, m.type.particle().createBlockData());
         w.playSound(c, m.type.particle().createBlockData().getSoundGroup().getBreakSound(), 1f, 0.9f);
@@ -403,7 +403,7 @@ public final class MachineManager {
         for (Machine m : new ArrayList<>(machines.values())) {
             World w = m.world();
             if (w == null || !w.isChunkLoaded(m.pos.x() >> 4, m.pos.z() >> 4)) continue;
-            if (m.block().getType() != Material.BARRIER) {
+            if (!fixBlock(m.block(), m.type)) {
                 m.onRemoved();
                 remove(m);
                 markChunkDirty(m.pos);
@@ -411,6 +411,18 @@ public final class MachineManager {
                 m.spawnVisuals();
             }
         }
+    }
+
+    /**
+     * Whether {@code b} still holds a machine of {@code type}. A machine block
+     * of the other shape is swapped over (conveyors used to be full blocks).
+     */
+    private static boolean fixBlock(Block b, MachineType type) {
+        Material want = type.shape().material();
+        if (b.getType() == want) return true;
+        if (!MachineType.Shape.isMachineBlock(b.getType())) return false;
+        b.setBlockData(type.shape().blockData(), false);
+        return true;
     }
 
     // ----------------------------------------------------------- persistence
@@ -469,7 +481,7 @@ public final class MachineManager {
                 Pos pos = new Pos(world, c.get(kX, PersistentDataType.INTEGER), c.get(kY, PersistentDataType.INTEGER),
                         c.get(kZ, PersistentDataType.INTEGER));
                 if (machines.containsKey(pos)) continue;
-                if (pos.block().getType() != Material.BARRIER) continue;
+                if (!fixBlock(pos.block(), type)) continue;
                 Machine m = type.create(this, pos);
                 BlockFace facing = BlockFace.valueOf(c.getOrDefault(kFacing, PersistentDataType.STRING, "UP"));
                 Axis axis = Axis.valueOf(c.getOrDefault(kAxis, PersistentDataType.STRING, "Y"));

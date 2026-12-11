@@ -2,6 +2,7 @@ package dev.kinetic.machine;
 
 import dev.kinetic.item.KItem;
 import dev.kinetic.machine.impl.Conveyor;
+import dev.kinetic.machine.impl.Depot;
 import dev.kinetic.machine.impl.Drill;
 import dev.kinetic.machine.impl.Fan;
 import dev.kinetic.machine.impl.Gearbox;
@@ -14,6 +15,7 @@ import dev.kinetic.machine.impl.WaterWheel;
 import dev.kinetic.machine.impl.Windmill;
 import dev.kinetic.util.Pos;
 import org.bukkit.Material;
+import org.bukkit.block.data.BlockData;
 
 import java.util.HashMap;
 import java.util.Locale;
@@ -32,7 +34,34 @@ public enum MachineType {
     PRESS(KItem.PRESS, OrientKind.AXIS_HORIZONTAL, Material.IRON_BLOCK, 20, Press::new),
     DRILL(KItem.DRILL, OrientKind.FACING, Material.IRON_BLOCK, 18, Drill::new),
     FAN(KItem.FAN, OrientKind.FACING, Material.COPPER_BLOCK, 16, Fan::new),
-    CONVEYOR(KItem.CONVEYOR, OrientKind.PLAYER_HORIZONTAL, Material.BLACK_WOOL, 10, Conveyor::new);
+    CONVEYOR(KItem.CONVEYOR, OrientKind.PLAYER_HORIZONTAL, Material.BLACK_WOOL, 10, Conveyor::new, Shape.LOW),
+    DEPOT(KItem.DEPOT, OrientKind.NONE, Material.SMOOTH_STONE, 10, Depot::new, Shape.LOW);
+
+    /** The invisible block that gives a machine its collision. */
+    public enum Shape {
+        /** A barrier: full block, unbreakable in survival (mining is simulated). */
+        FULL,
+        /**
+         * A petrified oak slab, which the resource pack draws as nothing: half a
+         * block tall, so items and players sit inside the machine's block space
+         * (a press directly above can reach them). The slab never generates and
+         * can't be obtained in survival, so hiding it costs nothing.
+         */
+        LOW;
+
+        public Material material() {
+            return this == FULL ? Material.BARRIER : Material.PETRIFIED_OAK_SLAB;
+        }
+
+        public BlockData blockData() {
+            return this == FULL ? Material.BARRIER.createBlockData()
+                    : Material.PETRIFIED_OAK_SLAB.createBlockData("[type=bottom,waterlogged=false]");
+        }
+
+        public static boolean isMachineBlock(Material m) {
+            return m == Material.BARRIER || m == Material.PETRIFIED_OAK_SLAB;
+        }
+    }
 
     @FunctionalInterface
     public interface Factory {
@@ -54,13 +83,23 @@ public enum MachineType {
     private final Material particle;
     private final int breakTicks;
     private final Factory factory;
+    private final Shape shape;
 
     MachineType(KItem item, OrientKind orient, Material particle, int breakTicks, Factory factory) {
+        this(item, orient, particle, breakTicks, factory, Shape.FULL);
+    }
+
+    MachineType(KItem item, OrientKind orient, Material particle, int breakTicks, Factory factory, Shape shape) {
         this.item = item;
         this.orient = orient;
         this.particle = particle;
         this.breakTicks = breakTicks;
         this.factory = factory;
+        this.shape = shape;
+    }
+
+    public Shape shape() {
+        return shape;
     }
 
     public String id() {

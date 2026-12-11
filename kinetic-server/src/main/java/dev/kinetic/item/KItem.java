@@ -36,6 +36,7 @@ public enum KItem {
     DRILL("Rotary Drill", Text.BRASS, "Breaks the block in front of it.", "Uses 4 SU/RPM."),
     FAN("Industrial Fan", Text.BRASS, "Blows (or sucks) along its facing.", "Through lava or fire: smelts items.", "Through water: washes items.", "Uses 2 SU/RPM."),
     CONVEYOR("Conveyor Belt", Text.BRASS, "Moves anything on top of it.", "Delivers into chests and machines.", "Uses 1 SU/RPM per segment."),
+    DEPOT("Depot", Text.BRASS, "Holds a stack of items.", "A Power Press directly above works on it.", "Right-click to put items on or take them off."),
     WRENCH("Wrench", NamedTextColor.WHITE, "Right-click a machine to rotate it.", "Sneak + right-click to pick it up.", "Hold it to read speed and stress."),
     MACHINE_CASING("Machine Casing", NamedTextColor.WHITE, "A sturdy frame for building machines."),
     IRON_SHEET("Iron Sheet", NamedTextColor.WHITE, "Made in a Power Press."),

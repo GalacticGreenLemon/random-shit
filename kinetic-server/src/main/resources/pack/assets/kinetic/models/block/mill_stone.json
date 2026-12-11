@@ -4,7 +4,7 @@
     "casing": "kinetic:block/casing",
     "stone_side": "minecraft:block/polished_andesite",
     "stone_top": "minecraft:block/smooth_stone",
-    "axle": "minecraft:block/iron_block",
+    "axle": "kinetic:block/axle",
     "particle": "minecraft:block/polished_andesite"
   },
   "elements": [

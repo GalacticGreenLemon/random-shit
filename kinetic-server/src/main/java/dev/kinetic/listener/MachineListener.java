@@ -9,6 +9,7 @@ import io.papermc.paper.event.player.PlayerPickBlockEvent;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
@@ -23,7 +24,12 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockBurnEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -116,7 +122,7 @@ public final class MachineListener implements Listener {
 
     private void place(Player p, MachineType type, Block clicked, BlockFace face, ItemStack hand) {
         Block target = clicked.isReplaceable() && manager.at(clicked) == null ? clicked : clicked.getRelative(face);
-        if (!target.isReplaceable() || target.getType() == Material.BARRIER) return;
+        if (!target.isReplaceable() || MachineType.Shape.isMachineBlock(target.getType())) return;
         if (target.getY() < target.getWorld().getMinHeight() || target.getY() >= target.getWorld().getMaxHeight()) return;
         BoundingBox box = BoundingBox.of(target);
         for (Entity ent : target.getWorld().getNearbyEntities(box, x -> x instanceof LivingEntity)) {
@@ -145,15 +151,49 @@ public final class MachineListener implements Listener {
         }
     }
 
-    /** Creative players break barriers directly. */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    /**
+     * A machine block broken the normal way: creative players breaking a
+     * barrier, or anyone mining a half-height machine (a slab, which survival
+     * players can mine). Swap the slab's own drop for the machine's item.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent e) {
-        if (e.getBlock().getType() != Material.BARRIER || manager.isSyntheticBreak()) return;
+        if (manager.isSyntheticBreak()) return;
         Machine m = manager.at(e.getBlock());
         if (m == null) return;
+        e.setDropItems(false);
+        e.setExpToDrop(0);
+        Location c = m.center();
         m.onRemoved();
         manager.remove(m);
         manager.markChunkDirty(m.pos());
+        if (e.getPlayer().getGameMode() != GameMode.CREATIVE) c.getWorld().dropItemNaturally(c, m.type().item().stack());
+    }
+
+    /** Machines are fixtures: pistons don't push them, explosions and fire don't destroy them. */
+    @EventHandler(ignoreCancelled = true)
+    public void onPistonExtend(BlockPistonExtendEvent e) {
+        for (Block b : e.getBlocks()) if (manager.at(b) != null) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPistonRetract(BlockPistonRetractEvent e) {
+        for (Block b : e.getBlocks()) if (manager.at(b) != null) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onEntityExplode(EntityExplodeEvent e) {
+        e.blockList().removeIf(b -> manager.at(b) != null);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBlockExplode(BlockExplodeEvent e) {
+        e.blockList().removeIf(b -> manager.at(b) != null);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBurn(BlockBurnEvent e) {
+        if (manager.at(e.getBlock()) != null) e.setCancelled(true);
     }
 
     /** Don't let buckets waterlog the barrier underneath a machine. */

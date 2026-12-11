@@ -28,6 +28,9 @@ import java.util.List;
  * segments in a line with the same facing drive each other.
  */
 public class Conveyor extends Machine {
+    /** Height of the belt surface within the block (belts are half a block tall). */
+    public static final double SURFACE = 0.5;
+
     private DisplayPart belt;
 
     public Conveyor(MachineManager manager, Pos pos) {
@@ -78,7 +81,7 @@ public class Conveyor extends Machine {
         if (dirFace == null) return;
         Vector dir = Orient.vector(dirFace);
         double v = Math.min(0.4, 0.04 + Math.abs(speed) * 0.0025);
-        BoundingBox box = new BoundingBox(pos.x(), pos.y() + 0.95, pos.z(), pos.x() + 1, pos.y() + 1.6, pos.z() + 1);
+        BoundingBox box = new BoundingBox(pos.x(), pos.y() + SURFACE - 0.05, pos.z(), pos.x() + 1, pos.y() + SURFACE + 0.6, pos.z() + 1);
         Location centre = center();
         Block next = block().getRelative(dirFace);
         boolean nextIsBelt = manager.at(next) instanceof Conveyor;

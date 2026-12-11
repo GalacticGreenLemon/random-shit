@@ -4,6 +4,7 @@ import dev.kinetic.item.KItem;
 import org.bukkit.Location;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -22,11 +23,33 @@ public final class DisplayPart {
     private final Vector3f translation = new Vector3f();
     private ItemDisplay entity;
     private float lastAngle;
+    /** When set, the part shows this real item (lying in a depot, say) instead of a model. */
+    private ItemStack shown;
 
     public DisplayPart(String model, Quaternionf orient, boolean spins) {
         this.model = model;
         this.orient = orient;
         this.spins = spins;
+    }
+
+    /** A part that shows an actual item stack, drawn the way an item frame draws it. */
+    public static DisplayPart item(ItemStack stack, Quaternionf orient) {
+        DisplayPart p = new DisplayPart(null, orient, false);
+        p.shown = stack == null || stack.isEmpty() ? ItemStack.empty() : stack.asOne();
+        return p;
+    }
+
+    public DisplayPart offset(float x, float y, float z) {
+        translation.set(x, y, z);
+        return this;
+    }
+
+    /** Changes the item shown by a part made with {@link #item}. */
+    public void setItem(ItemStack stack) {
+        ItemStack next = stack == null || stack.isEmpty() ? ItemStack.empty() : stack.asOne();
+        if (next.equals(shown)) return;
+        shown = next;
+        if (entity != null) entity.setItemStack(shown);
     }
 
     public DisplayPart scale(float scale) {
@@ -45,8 +68,9 @@ public final class DisplayPart {
 
     public void spawn(Location center) {
         entity = center.getWorld().spawn(center, ItemDisplay.class, d -> {
-            d.setItemStack(KItem.modelStack(model));
-            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+            d.setItemStack(shown != null ? shown : KItem.modelStack(model));
+            d.setItemDisplayTransform(shown != null ? ItemDisplay.ItemDisplayTransform.FIXED
+                    : ItemDisplay.ItemDisplayTransform.NONE);
             d.setPersistent(false);
             d.setBillboard(Display.Billboard.FIXED);
             d.setShadowRadius(0);
@@ -66,7 +90,7 @@ public final class DisplayPart {
     }
 
     public void setModel(String model) {
-        if (model.equals(this.model)) return;
+        if (shown != null || model.equals(this.model)) return;
         this.model = model;
         if (entity != null) entity.setItemStack(KItem.modelStack(model));
     }

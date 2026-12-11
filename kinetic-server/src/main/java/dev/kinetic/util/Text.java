@@ -28,4 +28,12 @@ public final class Text {
         double a = Math.abs(speed);
         return (a == Math.rint(a) ? String.valueOf((long) a) : String.format("%.1f", a)) + " RPM";
     }
+
+    /** A readable name for an item: the Kinetic name for our items, else the vanilla id. */
+    public static String itemName(org.bukkit.inventory.ItemStack stack) {
+        dev.kinetic.item.KItem k = dev.kinetic.item.KItem.of(stack);
+        if (k != null) return k.displayName();
+        String id = stack.getType().getKey().getKey().replace('_', ' ');
+        return Character.toUpperCase(id.charAt(0)) + id.substring(1);
+    }
 }

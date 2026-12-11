@@ -38,6 +38,7 @@ COPPER = "minecraft:block/copper_block"
 WOOL = "minecraft:block/white_wool"
 IRON_BARS = "minecraft:block/iron_bars"
 CASING = f"{NS}:block/casing"
+AXLE = f"{NS}:block/axle"
 GEARBOX = f"{NS}:block/gearbox"
 BELT = f"{NS}:block/belt"
 BELT_REV = f"{NS}:block/belt_reverse"
@@ -122,7 +123,7 @@ def octagon_disc(radius, y0, y1, tex, steps=(0, 45)):
 
 
 def shaft_model():
-    return model({"axle": IRON, "particle": IRON}, [axle()])
+    return model({"axle": AXLE, "particle": IRON}, [axle()])
 
 
 def cogwheel_model():
@@ -132,7 +133,7 @@ def cogwheel_model():
         r = ("y", angle) if angle else None
         els.append(el((0, 6.5, 7), (16, 9.5, 9), "teeth", rot=r))
         els.append(el((7, 6.5, 0), (9, 9.5, 16), "teeth", rot=r))
-    return model({"axle": IRON, "disc": SPRUCE_LOG, "teeth": SPRUCE, "particle": SPRUCE}, els)
+    return model({"axle": AXLE, "disc": SPRUCE_LOG, "teeth": SPRUCE, "particle": SPRUCE}, els)
 
 
 def large_cogwheel_model():
@@ -146,7 +147,7 @@ def large_cogwheel_model():
     for angle in (0, 22.5, -22.5):
         r = ("y", angle) if angle else None
         els.append(el((7, 6.5, -8), (9, 9.5, 24), "teeth", rot=r))
-    return model({"axle": IRON, "disc": SPRUCE_LOG, "hub": SPRUCE, "teeth": SPRUCE, "particle": SPRUCE}, els, big=True)
+    return model({"axle": AXLE, "disc": SPRUCE_LOG, "hub": SPRUCE, "teeth": SPRUCE, "particle": SPRUCE}, els, big=True)
 
 
 def gearbox_model():
@@ -169,7 +170,7 @@ def crank_handle():
     ]
 
 
-CRANK_TEX = {"base": ANDESITE, "axle": IRON, "arm": SPRUCE, "grip": OAK_LOG, "particle": SPRUCE}
+CRANK_TEX = {"base": ANDESITE, "axle": AXLE, "arm": SPRUCE, "grip": OAK_LOG, "particle": SPRUCE}
 
 
 def water_wheel_model():
@@ -180,7 +181,7 @@ def water_wheel_model():
         els.append(el((7.25, 1, 0), (8.75, 15, 16), "paddle", rot=r))
     els += octagon_disc(5.5, 0.5, 1.5, "rim")
     els += octagon_disc(5.5, 14.5, 15.5, "rim")
-    return model({"axle": IRON, "paddle": SPRUCE, "rim": SPRUCE_LOG, "particle": SPRUCE}, els)
+    return model({"axle": AXLE, "paddle": SPRUCE, "rim": SPRUCE_LOG, "particle": SPRUCE}, els)
 
 
 def windmill_bearing():
@@ -206,7 +207,7 @@ def windmill_sails():
     return els
 
 
-WINDMILL_TEX = {"casing": CASING, "top": SPRUCE_LOG_TOP, "axle": IRON, "hub": SPRUCE_LOG,
+WINDMILL_TEX = {"casing": CASING, "top": SPRUCE_LOG_TOP, "axle": AXLE, "hub": SPRUCE_LOG,
                 "spar": OAK_LOG, "sail": WOOL, "particle": WOOL}
 
 
@@ -219,7 +220,7 @@ def motor_shaft():
     return [axle(lo=10, hi=16)]
 
 
-MOTOR_TEX = {"body": MOTOR, "top": IRON, "trim": COPPER, "axle": IRON, "particle": IRON}
+MOTOR_TEX = {"body": MOTOR, "top": IRON, "trim": COPPER, "axle": AXLE, "particle": IRON}
 
 
 def mill_base():
@@ -231,7 +232,7 @@ def mill_stone():
             el((6, 14, 6), (10, 15, 10), "axle")]
 
 
-MILL_TEX = {"casing": CASING, "stone_side": ANDESITE, "stone_top": SMOOTH_STONE, "axle": IRON,
+MILL_TEX = {"casing": CASING, "stone_side": ANDESITE, "stone_top": SMOOTH_STONE, "axle": AXLE,
             "particle": ANDESITE}
 
 
@@ -250,8 +251,8 @@ def press_head():
     ]
 
 
-PRESS_TEX = {"casing": CASING, "top": SPRUCE_LOG_TOP, "axle": IRON, "head": IRON,
-             "plate": SMOOTH_STONE, "rod": IRON, "particle": IRON}
+PRESS_TEX = {"casing": CASING, "top": SPRUCE_LOG_TOP, "axle": AXLE, "head": IRON,
+             "plate": SMOOTH_STONE, "rod": AXLE, "particle": IRON}
 
 
 def drill_body():
@@ -292,19 +293,35 @@ def fan_blades():
     ]
 
 
-FAN_TEX = {"casing": CASING, "grill": IRON_BARS, "hub": IRON, "blade": COPPER, "axle": IRON,
+FAN_TEX = {"casing": CASING, "grill": IRON_BARS, "hub": IRON, "blade": COPPER, "axle": AXLE,
            "particle": CASING}
 
 
 def conveyor_model(belt_tex):
-    # Facing north (items move towards -Z).
+    # Facing north (items move towards -Z). Half a block tall: the collision
+    # block is a bottom slab, so things ride at y + 0.5.
     return model(
-        {"casing": CASING, "belt": belt_tex, "roller": IRON, "particle": CASING},
+        {"casing": CASING, "belt": belt_tex, "roller": AXLE, "frame": ANDESITE, "particle": CASING},
         [
-            el((0, 0, 0), (16, 13, 16), "casing"),
-            el((0.5, 13, 0), (15.5, 15.5, 16), {"up": "belt", "*": "roller"}, uv_full=False),
-            el((0, 13, 0), (0.5, 16, 16), "casing"),
-            el((15.5, 13, 0), (16, 16, 16), "casing"),
+            el((1.5, 1, 0.5), (14.5, 7, 15.5), "frame"),
+            el((1.5, 7, 0), (14.5, 8, 16), {"up": "belt", "*": "roller"}),
+            el((1.5, 1, 0), (14.5, 7.5, 1.5), "roller"),
+            el((1.5, 1, 14.5), (14.5, 7.5, 16), "roller"),
+            el((0, 0, 0), (1.5, 9, 16), "casing"),
+            el((14.5, 0, 0), (16, 9, 16), "casing"),
+        ],
+    )
+
+
+def depot_model():
+    return model(
+        {"side": CASING, "top": f"{NS}:block/depot_top", "rim": ANDESITE, "particle": ANDESITE},
+        [
+            el((0, 0, 0), (16, 8, 16), {"*": "side", "up": "top"}),
+            el((0, 8, 0), (16, 9, 1.5), "rim"),
+            el((0, 8, 14.5), (16, 9, 16), "rim"),
+            el((0, 8, 1.5), (1.5, 9, 14.5), "rim"),
+            el((14.5, 8, 1.5), (16, 9, 14.5), "rim"),
         ],
     )
 
@@ -400,6 +417,40 @@ def belt_frames(reverse=False, frames=8):
     return img
 
 
+def depot_top_texture():
+    rng = random.Random(5)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            d = max(abs(x - 7.5), abs(y - 7.5))
+            if d > 6:
+                c = jitter(rng, (132, 134, 134), 6)
+            elif d > 5:
+                c = jitter(rng, (88, 90, 92), 4)
+            else:
+                c = jitter(rng, (58, 56, 54), 4)
+                if (x + y) % 4 == 0:
+                    c = jitter(rng, (66, 64, 60), 3)
+            px[x, y] = c
+    return img
+
+
+def axle_texture():
+    """Brushed steel with a couple of grooves, darker than an iron block."""
+    rng = random.Random(9)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            base = 150 + int(18 * math.sin(x * 0.9)) + rng.randint(-5, 5)
+            c = (base, base + 2, base + 6, 255)
+            if y in (3, 11):
+                c = (96, 98, 104, 255)
+            px[x, y] = c
+    return img
+
+
 def wrench_texture():
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     px = img.load()
@@ -492,6 +543,18 @@ def main():
         save(belt_frames(rev), f"block/{name}.png")
         write_json(f"assets/{NS}/textures/block/{name}.png.mcmeta", {"animation": {"frametime": 2}})
     save(belt_frames(False, frames=1), "block/belt_idle.png")
+    save(depot_top_texture(), "block/depot_top.png")
+    save(axle_texture(), "block/axle.png")
+
+    # Half-height machines stand on a petrified oak slab, a block that never
+    # generates; draw its bottom half as nothing so only our model shows.
+    write_json("assets/minecraft/blockstates/petrified_oak_slab.json", {"variants": {
+        "type=bottom": {"model": f"{NS}:block/invisible_low"},
+        "type=double": {"model": "minecraft:block/oak_planks"},
+        "type=top": {"model": "minecraft:block/petrified_oak_slab_top"},
+    }})
+    write_json(f"assets/{NS}/models/block/invisible_low.json",
+               {"textures": {"particle": CASING}, "elements": []})
 
     # Simple machines (one model each)
     block_model("shaft", shaft_model())
@@ -500,6 +563,7 @@ def main():
     block_model("gearbox", gearbox_model())
     block_model("machine_casing", casing_model())
     block_model("water_wheel", water_wheel_model())
+    block_model("depot", depot_model())
     for name, tex in (("conveyor", BELT_IDLE), ("conveyor_forward", BELT), ("conveyor_reverse", BELT_REV)):
         block_model(name, conveyor_model(tex))
 

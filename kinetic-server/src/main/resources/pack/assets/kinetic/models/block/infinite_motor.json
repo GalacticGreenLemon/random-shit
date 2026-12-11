@@ -4,7 +4,7 @@
     "body": "kinetic:block/motor",
     "top": "minecraft:block/iron_block",
     "trim": "minecraft:block/copper_block",
-    "axle": "minecraft:block/iron_block",
+    "axle": "kinetic:block/axle",
     "particle": "minecraft:block/iron_block"
   },
   "elements": [

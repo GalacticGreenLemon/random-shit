@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "axle": "minecraft:block/iron_block",
+    "axle": "kinetic:block/axle",
     "particle": "minecraft:block/iron_block"
   },
   "elements": [

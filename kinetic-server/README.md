@@ -73,10 +73,11 @@ the zip's `assets/kinetic` folder into yours and set `mode: off`.
 | Windmill | Needs a clear 5×5 area in front. 8 RPM at sea level, up to 24 RPM high up, +50% in storms. 32 SU/RPM. Right-click with an empty hand to reverse. |
 | Infinite Motor | Admin-only source, unlimited stress. Right-click / sneak-right-click to change speed. |
 | Grinding Mill | Grinds items dropped on top or fed by conveyor: ores (extra raw ore), cobble → gravel → sand, flowers → dye, bones, blaze rods, wool → string... Output goes to a neighbouring chest, mill or conveyor. Power from below or from meshing cogwheels. |
-| Power Press | Stamps items lying one block below it (on the ground or on a conveyor): ingots → sheets, 9 nuggets → ingot, sugar cane → paper, etc. |
+| Power Press | Presses what is directly below it: a **Depot**, items riding a **Conveyor Belt**, or items lying on the ground. A whole stack per stroke: ingots → sheets, 9 nuggets → ingot, sugar cane → paper, etc. |
 | Rotary Drill | Breaks the block in front of it (iron-pickaxe drops). Hurts mobs in the way. |
 | Industrial Fan | Pushes or pulls entities. Air through **lava, fire or a lit campfire** smelts items in the flow; air through **water** washes them (gravel → flint + iron nuggets, concrete powder → concrete, dyed wool → white...). |
-| Conveyor Belt | Carries items, mobs and players. Delivers into chests, hoppers, furnaces and mills at the end. Belts in a line drive each other. |
+| Conveyor Belt | Half a block tall. Carries items, mobs and players. Delivers into chests, hoppers, furnaces, mills and depots at the end. Belts in a line drive each other. |
+| Depot | Half-height stand that holds one stack. Right-click to put items on or take them off; items dropped on it or delivered by a belt land on it. A press above works on it, and the results wait on the depot. |
 | Wrench | Right-click: rotate a machine. Sneak + right-click: pick it up. |
 | Machine Casing, Iron/Copper/Gold Sheet | Crafting materials. |
 
@@ -99,6 +100,7 @@ All recipes are in the recipe book (players learn them on join).
 | Rotary Drill | iron sheets top, left and right; iron ingot centre; casing bottom |
 | Industrial Fan | copper sheets top, left and right; shaft centre; casing bottom |
 | 4× Conveyor Belt | 3 dried kelp on top, shaft / casing / shaft below |
+| Depot | machine casing + smooth stone slab (shapeless) |
 | Wrench | nugget _ nugget / _ ingot _ / _ stick _ |
 
 Sheets only come from the Power Press, so a press comes before drills and fans.
@@ -149,6 +151,11 @@ With a vanilla 26.4 client joining that server:
 
 ## Changelog
 
+- **0.3.0**: the Power Press works: put it above the new **Depot**, or above a belt (belts
+  are now half a block tall so the press reaches them), and it presses the whole stack in one
+  stroke without pressing its own output again. Machines drop properly when broken by any
+  means, and pistons, explosions and fire can't break or move them. Old full-height belts
+  convert on their own.
 - **0.2.1**: fixed one click placing two machines (and wrench turns or crank turns counting
   twice).
 - **0.2.0**: the resource pack is served on the game port (no extra port to open), fixed
@@ -158,5 +165,4 @@ With a vanilla 26.4 client joining that server:
 
 ## Ideas for next
 
-Mechanical saw, deployer-style "use item" arm, belts that span multiple blocks, item vault /
-depot, steam engine, stress gauges, a pondering-style guide book.
+Mechanical saw, deployer-style "use item" arm, belts that span multiple blocks, item vault, steam engine, stress gauges, a pondering-style guide book.
