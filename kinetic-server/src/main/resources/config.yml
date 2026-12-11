@@ -29,3 +29,8 @@ resource-pack:
   # Kick players who decline the pack (without it machines are invisible).
   required: true
   prompt: "This server adds machines (shafts, cogs, mills, presses...) with a small resource pack."
+
+contraptions:
+  # Most blocks a bearing can turn at once. Every block is one entity, so
+  # very large contraptions cost bandwidth for everyone watching them.
+  max-blocks: 256

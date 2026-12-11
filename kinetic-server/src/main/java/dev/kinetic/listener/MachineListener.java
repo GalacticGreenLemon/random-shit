@@ -1,10 +1,19 @@
 package dev.kinetic.listener;
 
 import dev.kinetic.item.KItem;
+import dev.kinetic.machine.CogKind;
 import dev.kinetic.machine.Machine;
 import dev.kinetic.machine.MachineManager;
 import dev.kinetic.machine.MachineType;
+import dev.kinetic.machine.impl.Sail;
+import dev.kinetic.util.Orient;
 import dev.kinetic.util.Text;
+import org.bukkit.Axis;
+import org.bukkit.util.Vector;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.Consumer;
 import io.papermc.paper.event.player.PlayerPickBlockEvent;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -111,7 +120,7 @@ public final class MachineListener implements Listener {
             p.sendActionBar(Component.text("Only admins can place an Infinite Motor"));
             return;
         }
-        place(p, type, clicked, e.getBlockFace(), hand);
+        place(p, type, clicked, e.getBlockFace(), hand, e.getClickedPosition());
     }
 
     private static void cancel(PlayerInteractEvent e) {
@@ -120,8 +129,66 @@ public final class MachineListener implements Listener {
         e.setCancelled(true);
     }
 
-    private void place(Player p, MachineType type, Block clicked, BlockFace face, ItemStack hand) {
+    /**
+     * Directions along the axes other than {@code exclude} and {@code also},
+     * best first: towards the edge of the face nearest where it was clicked.
+     */
+    private static List<BlockFace> towardsClick(Vector hit, Axis exclude, Axis also) {
+        List<BlockFace> out = new ArrayList<>();
+        for (Axis a : Axis.values()) {
+            if (a == exclude || a == also) continue;
+            out.add(Orient.positiveFace(a));
+            out.add(Orient.positiveFace(a).getOppositeFace());
+        }
+        out.sort(Comparator.comparingDouble(f -> -(f.getModX() * (hit.getX() - 0.5)
+                + f.getModY() * (hit.getY() - 0.5) + f.getModZ() * (hit.getZ() - 0.5))));
+        return out;
+    }
+
+    /** The first of {@code options} that leaves a free spot, or null. */
+    private static Block firstFree(Block from, List<BlockFace> options) {
+        for (BlockFace f : options) {
+            Block b = from.getRelative(f);
+            if (b.isReplaceable() && !MachineType.Shape.isMachineBlock(b.getType())) return b;
+        }
+        return null;
+    }
+
+    private void place(Player p, MachineType type, Block clicked, BlockFace face, ItemStack hand, Vector hit) {
         Block target = clicked.isReplaceable() && manager.at(clicked) == null ? clicked : clicked.getRelative(face);
+        Consumer<Machine> orient = null;
+        Machine on = manager.at(clicked);
+        Vector at = hit != null ? hit : new Vector(0.5, 0.5, 0.5);
+        if (type == MachineType.SAIL && on instanceof Sail sail) {
+            // Sails grow across their own plane, like building a blade.
+            BlockFace normal = sail.facing();
+            Axis n = Orient.axisOf(normal);
+            Block spot = Orient.axisOf(face) != n ? clicked.getRelative(face) : firstFree(clicked, towardsClick(at, n, n));
+            if (spot == null) return;
+            target = spot;
+            orient = m -> m.setFacing(normal);
+        } else if ((type == MachineType.COGWHEEL || type == MachineType.LARGE_COGWHEEL)
+                && on != null && on.cogKind() != CogKind.NONE) {
+            Axis a = on.axis();
+            boolean placingLarge = type == MachineType.LARGE_COGWHEEL;
+            boolean onLarge = on.cogKind() == CogKind.LARGE;
+            boolean rim = Orient.axisOf(face) != a;
+            if (placingLarge != onLarge) {
+                // A small and a large cogwheel mesh diagonally: put it there.
+                Block spot = null;
+                for (BlockFace first : rim ? List.of(face) : towardsClick(at, a, a)) {
+                    spot = firstFree(clicked.getRelative(first), towardsClick(at, a, Orient.axisOf(first)));
+                    if (spot != null) break;
+                }
+                if (spot == null) return;
+                target = spot;
+                orient = m -> m.setAxis(a);
+            } else if (rim) {
+                // Same size on the rim: same axis so they mesh (large ones need a gap).
+                target = placingLarge ? clicked.getRelative(face, 2) : clicked.getRelative(face);
+                orient = m -> m.setAxis(a);
+            }
+        }
         if (!target.isReplaceable() || MachineType.Shape.isMachineBlock(target.getType())) return;
         if (target.getY() < target.getWorld().getMinHeight() || target.getY() >= target.getWorld().getMaxHeight()) return;
         BoundingBox box = BoundingBox.of(target);
@@ -134,7 +201,7 @@ public final class MachineListener implements Listener {
         Bukkit.getPluginManager().callEvent(check);
         if (check.isCancelled() || !check.canBuild()) return;
 
-        Machine m = manager.place(type, target, clicked.equals(target) ? BlockFace.UP : face, p);
+        Machine m = manager.place(type, target, clicked.equals(target) ? BlockFace.UP : face, p, hand, orient);
         if (p.getGameMode() != GameMode.CREATIVE) p.getInventory().getItemInMainHand().subtract(1);
         target.getWorld().playSound(m.center(), type.particle().createBlockData().getSoundGroup().getPlaceSound(), 1f, 0.9f);
         p.swingMainHand();
@@ -144,8 +211,9 @@ public final class MachineListener implements Listener {
         if (p.getGameMode() == GameMode.ADVENTURE) return;
         if (manager.checkBreak(m.block(), p).isCancelled()) return;
         manager.destroy(m);
-        if (p.getGameMode() != GameMode.CREATIVE || !p.getInventory().containsAtLeast(m.type().item().stack(), 1)) {
-            for (ItemStack left : p.getInventory().addItem(m.type().item().stack()).values()) {
+        ItemStack drop = m.dropItem();
+        if (p.getGameMode() != GameMode.CREATIVE || !p.getInventory().containsAtLeast(drop, 1)) {
+            for (ItemStack left : p.getInventory().addItem(drop).values()) {
                 p.getWorld().dropItem(p.getLocation(), left);
             }
         }
@@ -167,7 +235,7 @@ public final class MachineListener implements Listener {
         m.onRemoved();
         manager.remove(m);
         manager.markChunkDirty(m.pos());
-        if (e.getPlayer().getGameMode() != GameMode.CREATIVE) c.getWorld().dropItemNaturally(c, m.type().item().stack());
+        if (e.getPlayer().getGameMode() != GameMode.CREATIVE) c.getWorld().dropItemNaturally(c, m.dropItem());
     }
 
     /** Machines are fixtures: pistons don't push them, explosions and fire don't destroy them. */

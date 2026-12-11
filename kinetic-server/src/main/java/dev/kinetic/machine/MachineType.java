@@ -8,8 +8,10 @@ import dev.kinetic.machine.impl.Fan;
 import dev.kinetic.machine.impl.Gearbox;
 import dev.kinetic.machine.impl.HandCrank;
 import dev.kinetic.machine.impl.InfiniteMotor;
+import dev.kinetic.machine.impl.MechanicalBearing;
 import dev.kinetic.machine.impl.Mill;
 import dev.kinetic.machine.impl.Press;
+import dev.kinetic.machine.impl.Sail;
 import dev.kinetic.machine.impl.Shaft;
 import dev.kinetic.machine.impl.WaterWheel;
 import dev.kinetic.machine.impl.Windmill;
@@ -28,7 +30,9 @@ public enum MachineType {
     GEARBOX(KItem.GEARBOX, OrientKind.NONE, Material.SPRUCE_PLANKS, 16, Gearbox::new),
     HAND_CRANK(KItem.HAND_CRANK, OrientKind.FACING, Material.SPRUCE_PLANKS, 8, HandCrank::new),
     WATER_WHEEL(KItem.WATER_WHEEL, OrientKind.AXIS_HORIZONTAL, Material.SPRUCE_PLANKS, 14, WaterWheel::new),
-    WINDMILL(KItem.WINDMILL, OrientKind.FACING_HORIZONTAL, Material.WHITE_WOOL, 16, Windmill::new),
+    WINDMILL(KItem.WINDMILL, OrientKind.FACING, Material.SPRUCE_PLANKS, 16, Windmill::new),
+    MECHANICAL_BEARING(KItem.MECHANICAL_BEARING, OrientKind.FACING, Material.ANDESITE, 16, MechanicalBearing::new),
+    SAIL(KItem.SAIL, OrientKind.FACING, Material.WHITE_WOOL, 6, Sail::new),
     INFINITE_MOTOR(KItem.INFINITE_MOTOR, OrientKind.FACING_INTO, Material.IRON_BLOCK, 20, InfiniteMotor::new),
     MILL(KItem.MILL, OrientKind.AXIS_Y, Material.ANDESITE, 18, Mill::new),
     PRESS(KItem.PRESS, OrientKind.AXIS_HORIZONTAL, Material.IRON_BLOCK, 20, Press::new),

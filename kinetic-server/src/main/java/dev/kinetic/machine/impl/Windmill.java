@@ -1,35 +1,32 @@
 package dev.kinetic.machine.impl;
 
-import dev.kinetic.machine.DisplayPart;
-import dev.kinetic.machine.Machine;
 import dev.kinetic.machine.MachineManager;
 import dev.kinetic.machine.MachineType;
 import dev.kinetic.util.Orient;
 import dev.kinetic.util.Pos;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.NamespacedKey;
-import org.bukkit.World;
-import org.bukkit.block.Block;
-import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
-/** Sails in front of a bearing. Faster when built higher up, faster in storms. */
-public class Windmill extends Machine {
+/**
+ * Windmill bearing: build sails (any wool) on its front, assemble them, and
+ * the wind turns them. More sails turn faster and carry more stress; higher
+ * up and in storms there's more wind.
+ */
+public class Windmill extends Bearing {
     private static final NamespacedKey REVERSE = new NamespacedKey("kinetic", "reverse");
+    public static final int MIN_SAILS = 8;
+
     private double generated;
+    private int sails;
     private boolean reverse;
-    private String problem;
 
     public Windmill(MachineManager manager, Pos pos) {
-        super(manager, MachineType.WINDMILL, pos);
-        setFacing(BlockFace.NORTH);
-    }
-
-    @Override
-    public boolean hasShaftFace(BlockFace face) {
-        return face == facing.getOppositeFace();
+        super(manager, MachineType.WINDMILL, pos, "windmill");
+        setFacing(org.bukkit.block.BlockFace.NORTH);
     }
 
     @Override
@@ -39,23 +36,31 @@ public class Windmill extends Machine {
 
     @Override
     public double capacityPerRpm() {
-        return 32;
+        return 8 + sails / 2.0;
     }
 
     @Override
-    public boolean onUse(Player player, ItemStack hand, boolean sneaking) {
-        if (!hand.getType().isAir()) return false;
+    protected boolean onSneakUse(Player player) {
         reverse = !reverse;
-        generated = 0;
-        manager.markDirty(this);
+        recompute();
         manager.markChunkDirty(pos);
-        player.sendActionBar(net.kyori.adventure.text.Component.text("Sails now turn " + (reverse ? "counter-clockwise" : "clockwise")));
+        player.sendActionBar(Component.text("Sails now turn " + (reverse ? "counter-clockwise" : "clockwise"), NamedTextColor.GRAY));
         return true;
     }
 
     @Override
+    protected void onAssemblyChanged() {
+        sails = contraption == null ? 0 : contraption.sailCount();
+        recompute();
+    }
+
+    @Override
     public void tick(long tick) {
-        if ((tick + pos.hashCode()) % 40 != 0) return;
+        super.tick(tick);
+        if ((tick + pos.hashCode()) % 40 == 0) recompute();
+    }
+
+    private void recompute() {
         double next = computeSpeed();
         if (next != generated) {
             generated = next;
@@ -64,47 +69,33 @@ public class Windmill extends Machine {
     }
 
     private double computeSpeed() {
-        Block front = block().getRelative(facing);
-        BlockFace[] plane = Orient.perpendicular(axis);
-        for (int u = -2; u <= 2; u++) {
-            for (int v = -2; v <= 2; v++) {
-                Block b = front.getRelative(plane[0].getModX() * u + plane[1].getModX() * v,
-                        plane[0].getModY() * u + plane[1].getModY() * v,
-                        plane[0].getModZ() * u + plane[1].getModZ() * v);
-                if (!b.isPassable() || b.isLiquid()) {
-                    problem = "Sails are blocked at " + b.getX() + " " + b.getY() + " " + b.getZ();
-                    return 0;
-                }
-            }
-        }
-        World w = world();
-        double rpm = 8 + Math.max(0, Math.min(16, (pos.y() - 64) / 8.0));
-        if (w.hasStorm()) rpm *= 1.5;
-        rpm = Math.min(24, Math.round(rpm));
-        problem = null;
+        if (contraption == null || sails < MIN_SAILS) return 0;
+        double rpm = sails / 4.0;
+        // Up to half again as fast 128 blocks above sea level, and in storms.
+        rpm *= 1 + Math.max(0, Math.min(0.5, (pos.y() - 64) / 256.0));
+        if (world().hasStorm()) rpm *= 1.5;
+        rpm = Math.max(1, Math.min(24, Math.round(rpm)));
         // "Clockwise" as seen from the front.
         double sign = -Orient.sign(facing) * (reverse ? -1 : 1);
         return rpm * sign;
     }
 
     @Override
-    protected void createParts() {
-        parts.add(new DisplayPart("windmill_bearing", Orient.facing(facing), false));
-        parts.add(new DisplayPart("windmill_sails", Orient.facing(facing), true).scale(2.5f));
-    }
-
-    @Override
     public void save(PersistentDataContainer data) {
+        super.save(data);
         data.set(REVERSE, PersistentDataType.BOOLEAN, reverse);
     }
 
     @Override
     public void load(PersistentDataContainer data) {
         reverse = data.getOrDefault(REVERSE, PersistentDataType.BOOLEAN, false);
+        super.load(data);
     }
 
     @Override
     public String detail() {
-        return problem;
+        if (contraption == null) return "Build sails on its front, then right-click with an empty hand";
+        if (sails < MIN_SAILS) return "Needs at least " + MIN_SAILS + " sails (or wool), has " + sails;
+        return sails + " sails, " + contraption.size() + " blocks";
     }
 }

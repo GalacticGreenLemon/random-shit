@@ -124,6 +124,11 @@ public abstract class Machine {
         return Orient.sign(face);
     }
 
+    /** False for things that never turn (depots, sails): the wrench shows no speed for them. */
+    public boolean isKinetic() {
+        return true;
+    }
+
     public CogKind cogKind() {
         return CogKind.NONE;
     }
@@ -211,12 +216,26 @@ public abstract class Machine {
             return;
         }
         double perTick = speed * Network.DEGREES_PER_TICK_PER_RPM;
-        int interval = (int) Math.max(1, Math.min(30, Math.floor(90.0 / Math.abs(perTick))));
+        int interval = (int) Math.max(minVisualInterval(), Math.min(30, Math.floor(maxVisualStep() / Math.abs(perTick))));
         if (!moving || tick >= nextVisualTick) {
             applySpin(angle() + perTick * interval, interval);
             nextVisualTick = tick + interval;
             moving = true;
         }
+    }
+
+    /**
+     * The biggest turn, in degrees, sent as one animation step. The client
+     * moves parts in a straight line between steps, which only shows on things
+     * far from the axis (a contraption's outer blocks), so those use small steps.
+     */
+    protected double maxVisualStep() {
+        return 90;
+    }
+
+    /** Fewest ticks between animation steps, to cap the packets big contraptions send. */
+    protected int minVisualInterval() {
+        return 1;
     }
 
     // ---------------------------------------------------------------- gameplay
@@ -227,6 +246,15 @@ public abstract class Machine {
     /** Right-click with something other than a wrench. Return true if handled. */
     public boolean onUse(Player player, ItemStack hand, boolean sneaking) {
         return false;
+    }
+
+    /** Called once when a player places it, with the item they placed. */
+    public void onPlaced(ItemStack item) {
+    }
+
+    /** The item it drops when broken or picked up. */
+    public ItemStack dropItem() {
+        return type.item().stack();
     }
 
     /** Called when the machine is removed from the world (drop contents here). */

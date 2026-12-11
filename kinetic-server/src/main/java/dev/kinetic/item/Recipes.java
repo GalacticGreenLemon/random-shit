@@ -62,7 +62,6 @@ public final class Recipes {
     public static void register(Plugin plugin) {
         KEYS.clear();
         RecipeChoice planks = new RecipeChoice.MaterialChoice(Tag.PLANKS);
-        RecipeChoice wool = new RecipeChoice.MaterialChoice(Tag.WOOL);
         RecipeChoice casing = exact(KItem.MACHINE_CASING);
         RecipeChoice shaft = exact(KItem.SHAFT);
         RecipeChoice cog = exact(KItem.COGWHEEL);
@@ -76,7 +75,12 @@ public final class Recipes {
         shapeless(plugin, KItem.GEARBOX, 1, casing, cog);
         shaped(plugin, KItem.HAND_CRANK, 1, new String[]{"PPP", "  S"}, Map.of('P', planks, 'S', shaft));
         shaped(plugin, KItem.WATER_WHEEL, 1, new String[]{"PPP", "PSP", "PPP"}, Map.of('P', planks, 'S', shaft));
-        shaped(plugin, KItem.WINDMILL, 1, new String[]{"WWW", "WSW", "WCW"}, Map.of('W', wool, 'S', shaft, 'C', casing));
+        shaped(plugin, KItem.WINDMILL, 1, new String[]{"L", "C", "S"},
+                Map.of('L', new RecipeChoice.MaterialChoice(Tag.WOODEN_SLABS), 'C', casing, 'S', shaft));
+        shaped(plugin, KItem.SAIL, 2, new String[]{"SWS"},
+                Map.of('S', mat(Material.STICK), 'W', new RecipeChoice.MaterialChoice(Tag.WOOL)));
+        shaped(plugin, KItem.MECHANICAL_BEARING, 1, new String[]{"X", "C", "S"},
+                Map.of('X', exact(KItem.IRON_SHEET), 'C', casing, 'S', shaft));
         shapeless(plugin, KItem.MILL, 1, mat(Material.GRINDSTONE), casing, cog);
         shaped(plugin, KItem.PRESS, 1, new String[]{"S", "C", "B"},
                 Map.of('S', shaft, 'C', casing, 'B', mat(Material.IRON_BLOCK)));

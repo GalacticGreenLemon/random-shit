@@ -1,7 +1,8 @@
 # KineticServer
 
 Mechanical power for Minecraft that runs **entirely on the server**: shafts, cogwheels,
-gearboxes, water wheels, windmills, mills, presses, drills, fans and conveyor belts.
+gearboxes, water wheels, windmills you build out of real blocks, bearings, mills, presses,
+drills, fans, depots and conveyor belts.
 There are no client mods. Players join with a vanilla client and the server pushes a
 small resource pack on join, the same way big minigame servers do it.
 
@@ -16,6 +17,7 @@ Built for **Paper 26.4** (Java 25).
 | Custom blocks | A **barrier** block for collision, plus one or more **item display** entities that draw the machine. |
 | Custom models and textures | Every item is a vanilla clock with an `item_model` component pointing into the resource pack. |
 | Creative tab | Creative tabs are built into the client, so `/kinetic menu` opens a chest with every item instead. |
+| Moving structures (contraptions) | A bearing lifts the blocks built on its front out of the world and draws each one with a **block display** entity. Turning the structure means sending every display a new rotation; when it stops, the blocks go back into the world at the nearest quarter turn. |
 | Spinning parts | The server sends a target rotation to the display entity and the client interpolates towards it, so the spin is smooth without a packet every frame. |
 | "Download the mod" | The plugin zips its own resource pack and serves it **on the game port**: a connection that starts with an HTTP request gets the zip, everything else goes to Minecraft as usual. Players get the normal "this server uses a resource pack" prompt. |
 | Breaking blocks | Survival players can't break barriers, so mining is simulated: the server plays the crack animation and pops the machine off. |
@@ -60,6 +62,30 @@ the zip's `assets/kinetic` folder into yours and set `mode: off`.
 - Two sources turning against each other, gears locked in a loop, or anything above 256 RPM
   **jams** the network.
 - Hold a **Wrench** and look at a machine to see speed and stress in the action bar.
+- Placing a cogwheel against a large cogwheel puts it in the diagonal spot where they mesh.
+
+## Windmills and bearings
+
+1. Place a **Windmill Bearing** against a wall or tower (it faces away from the face you click),
+   and run a shaft out of its back.
+2. On its front, build blades out of **Sails** (or any wool) and whatever else you like:
+   every block connected to the block in front of the bearing comes along, up to 256.
+   Placing a sail against a sail grows the blade across the same plane.
+3. Right-click the bearing with an empty hand. The build turns. Right-click again to stop:
+   the blocks are put back, snapped to the nearest quarter turn.
+
+![A 32-sail windmill turning](docs/windmill.png)
+
+Speed is a quarter RPM per sail (at least 8 sails), up to half again as fast high up and in
+storms, capped at 24 RPM. Each sail adds stress capacity too. Sneak + right-click (empty
+hand) reverses it. Right-click a placed sail with a dye to colour it.
+
+A **Mechanical Bearing** works the same way but is driven by a shaft from behind, so it
+turns anything at the network's speed (a carousel, a rotating door, a turntable). It uses
+2 SU/RPM plus 1 for every 16 blocks.
+
+Blocks that hold items or text (chests, signs, banners...) and other machines aren't picked
+up. A build touching the ground is usually too big, so keep a gap underneath.
 
 ## Items
 
@@ -70,7 +96,9 @@ the zip's `assets/kinetic` folder into yours and set `mode: off`.
 | Gearbox | Relays rotation out of all six faces. |
 | Hand Crank | Right-click to turn (sneak for reverse). 32 RPM, 256 SU while cranked. |
 | Water Wheel | Turned by flowing or falling water around its rim. Up to 16 RPM, 16 SU/RPM. |
-| Windmill | Needs a clear 5×5 area in front. 8 RPM at sea level, up to 24 RPM high up, +50% in storms. 32 SU/RPM. Right-click with an empty hand to reverse. |
+| Windmill Bearing | Turns sails built on its front (see above). A quarter RPM per sail, up to 24 RPM. |
+| Mechanical Bearing | Turns whatever is built on its front at the shaft's speed. |
+| Sail | Blade material for windmills. Dye it in place. |
 | Infinite Motor | Admin-only source, unlimited stress. Right-click / sneak-right-click to change speed. |
 | Grinding Mill | Grinds items dropped on top or fed by conveyor: ores (extra raw ore), cobble → gravel → sand, flowers → dye, bones, blaze rods, wool → string... Output goes to a neighbouring chest, mill or conveyor. Power from below or from meshing cogwheels. |
 | Power Press | Presses what is directly below it: a **Depot**, items riding a **Conveyor Belt**, or items lying on the ground. A whole stack per stroke: ingots → sheets, 9 nuggets → ingot, sugar cane → paper, etc. |
@@ -94,7 +122,9 @@ All recipes are in the recipe book (players learn them on join).
 | Gearbox | machine casing + cogwheel (shapeless) |
 | Hand Crank | 3 planks on top, shaft below the right one |
 | Water Wheel | shaft surrounded by 8 planks |
-| Windmill | wool all around, shaft in the middle, casing bottom centre |
+| Windmill Bearing | wooden slab / machine casing / shaft, stacked vertically |
+| Mechanical Bearing | iron sheet / machine casing / shaft, stacked vertically |
+| 2× Sail | stick, wool, stick in a row |
 | Grinding Mill | grindstone + machine casing + cogwheel (shapeless) |
 | Power Press | shaft / machine casing / iron block, stacked vertically |
 | Rotary Drill | iron sheets top, left and right; iron ingot centre; casing bottom |
@@ -148,9 +178,19 @@ With a vanilla 26.4 client joining that server:
 - `/kinetic menu`: shift-click gives a stack, click builds up a stack on the cursor
 - placing machines by right-clicking, and mining them in survival (crack animation, drop)
 - turning the hand crank, the wrench's speed/stress readout, and pick-block in creative
+- the press on a depot and on a moving belt (whole stacks, no double pressing)
+- assembling a 32-sail windmill and a mechanical-bearing turntable by right-clicking, watching
+  them turn, stopping them (blocks come back snapped to the grid), and an assembled windmill
+  surviving a server restart
+- dyeing sails, growing a blade by clicking a sail, and a cogwheel snapping to a large one
 
 ## Changelog
 
+- **0.4.0**: windmills are built from real blocks: a **Windmill Bearing** turns the sails
+  (new **Sail** block, or wool) and anything else built on its front, as one structure.
+  New **Mechanical Bearing** does the same from shaft power. Sails can be dyed. Placing a
+  cogwheel against a large cogwheel puts it where they mesh, and sails placed against a
+  sail extend the blade. Old windmills keep working as bearings but need sails built on them.
 - **0.3.0**: the Power Press works: put it above the new **Depot**, or above a belt (belts
   are now half a block tall so the press reaches them), and it presses the whole stack in one
   stroke without pressing its own output again. Machines drop properly when broken by any

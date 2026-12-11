@@ -16,6 +16,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -71,6 +72,10 @@ public final class MachineManager {
         this.kAxis = new NamespacedKey(plugin, "axis");
         this.kFacing = new NamespacedKey(plugin, "facing");
         this.kData = new NamespacedKey(plugin, "data");
+    }
+
+    public KineticPlugin plugin() {
+        return plugin;
     }
 
     // ------------------------------------------------------------------ lookup
@@ -157,6 +162,16 @@ public final class MachineManager {
 
     /** Places a new machine at {@code block}, oriented from how the player clicked. */
     public Machine place(MachineType type, Block block, BlockFace clicked, Player player) {
+        return place(type, block, clicked, player, null, null);
+    }
+
+    /**
+     * Like {@link #place(MachineType, Block, BlockFace, Player)}, with the item
+     * placed (sails keep their colour) and an optional orientation override
+     * (placement helpers, contraptions putting blocks back).
+     */
+    public Machine place(MachineType type, Block block, BlockFace clicked, Player player, ItemStack item,
+                         java.util.function.Consumer<Machine> orient) {
         Machine m = type.create(this, Pos.of(block));
         BlockFace look = player != null ? player.getFacing() : BlockFace.NORTH;
         switch (type.orient()) {
@@ -172,6 +187,8 @@ public final class MachineManager {
             case NONE -> {
             }
         }
+        if (orient != null) orient.accept(m);
+        if (item != null) m.onPlaced(item);
         block.setBlockData(type.shape().blockData(), true);
         add(m);
         return m;

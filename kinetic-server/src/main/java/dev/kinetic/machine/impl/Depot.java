@@ -45,6 +45,11 @@ public class Depot extends Machine implements ItemAcceptor {
         return false;
     }
 
+    @Override
+    public boolean isKinetic() {
+        return false;
+    }
+
     // ------------------------------------------------------------- contents
 
     /** What the depot is working on, or null. */

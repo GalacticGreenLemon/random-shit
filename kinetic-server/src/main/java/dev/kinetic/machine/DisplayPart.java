@@ -25,6 +25,7 @@ public final class DisplayPart {
     private float lastAngle;
     /** When set, the part shows this real item (lying in a depot, say) instead of a model. */
     private ItemStack shown;
+    private org.bukkit.Color tint;
 
     public DisplayPart(String model, Quaternionf orient, boolean spins) {
         this.model = model;
@@ -52,6 +53,17 @@ public final class DisplayPart {
         if (entity != null) entity.setItemStack(shown);
     }
 
+    /** Colour for models drawn with a dye tint (sails). */
+    public DisplayPart tint(org.bukkit.Color tint) {
+        this.tint = tint;
+        return this;
+    }
+
+    public void setTint(org.bukkit.Color tint) {
+        this.tint = tint;
+        if (entity != null && shown == null) entity.setItemStack(KItem.modelStack(model, tint));
+    }
+
     public DisplayPart scale(float scale) {
         this.scale = scale;
         return this;
@@ -68,7 +80,7 @@ public final class DisplayPart {
 
     public void spawn(Location center) {
         entity = center.getWorld().spawn(center, ItemDisplay.class, d -> {
-            d.setItemStack(shown != null ? shown : KItem.modelStack(model));
+            d.setItemStack(shown != null ? shown : KItem.modelStack(model, tint));
             d.setItemDisplayTransform(shown != null ? ItemDisplay.ItemDisplayTransform.FIXED
                     : ItemDisplay.ItemDisplayTransform.NONE);
             d.setPersistent(false);
@@ -92,7 +104,7 @@ public final class DisplayPart {
     public void setModel(String model) {
         if (shown != null || model.equals(this.model)) return;
         this.model = model;
-        if (entity != null) entity.setItemStack(KItem.modelStack(model));
+        if (entity != null) entity.setItemStack(KItem.modelStack(model, tint));
     }
 
     /** Turns the part to {@code angle} degrees around {@code axis}, animated over {@code ticks}. */

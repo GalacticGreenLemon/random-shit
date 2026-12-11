@@ -108,7 +108,7 @@ public final class DigListener implements Listener {
                 if (check.isCancelled()) continue;
                 Location c = d.machine.center();
                 manager.destroy(d.machine);
-                if (check.isDropItems()) c.getWorld().dropItemNaturally(c, d.machine.type().item().stack());
+                if (check.isDropItems()) c.getWorld().dropItemNaturally(c, d.machine.dropItem());
                 continue;
             }
             send(d, (float) d.t / d.total);

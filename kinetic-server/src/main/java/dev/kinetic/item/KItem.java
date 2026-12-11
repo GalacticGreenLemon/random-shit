@@ -29,7 +29,9 @@ public enum KItem {
     GEARBOX("Gearbox", Text.STEEL, "Passes rotation out of all six sides.", "Straight-through output is reversed."),
     HAND_CRANK("Hand Crank", Text.BRASS, "Right-click to turn. Sneak to turn backwards.", "Source: 32 RPM, 256 SU."),
     WATER_WHEEL("Water Wheel", Text.BRASS, "Place in flowing or falling water.", "Source: up to 16 RPM, 16 SU/RPM."),
-    WINDMILL("Windmill", Text.BRASS, "Needs a clear 5x5 area in front of it.", "Faster the higher it's built.", "Source: 8-24 RPM, 32 SU/RPM."),
+    WINDMILL("Windmill Bearing", Text.BRASS, "Build sails out of wool on its front face,", "then right-click it with an empty hand.", "More sails: more speed and stress capacity.", "Faster high up and in storms. Source."),
+    MECHANICAL_BEARING("Mechanical Bearing", Text.BRASS, "Turns the blocks built on its front face.", "Right-click with an empty hand to start or stop.", "Uses 2 SU/RPM, plus 1 per 16 blocks."),
+    SAIL("Sail", Text.BRASS, "Build windmill blades out of these.", "Right-click a placed sail with dye to colour it."),
     INFINITE_MOTOR("Infinite Motor", NamedTextColor.LIGHT_PURPLE, "Admin power source. Right-click to speed up,", "sneak + right-click to slow down."),
     MILL("Grinding Mill", Text.BRASS, "Drop or convey items onto it to grind them.", "Power from below or meshing cogwheels.", "Uses 4 SU/RPM."),
     PRESS("Power Press", Text.BRASS, "Presses items lying one block below it.", "Ingots into sheets, nuggets into ingots.", "Uses 8 SU/RPM."),
@@ -108,6 +110,15 @@ public enum KItem {
     public static ItemStack modelStack(String model) {
         ItemStack stack = ItemStack.of(BASE);
         stack.setData(DataComponentTypes.ITEM_MODEL, Key.key(NAMESPACE, model));
+        return stack;
+    }
+
+    /** Like {@link #modelStack(String)}, tinted (models with a dye tint use it). */
+    public static ItemStack modelStack(String model, org.bukkit.Color tint) {
+        ItemStack stack = modelStack(model);
+        if (tint != null) {
+            stack.setData(DataComponentTypes.DYED_COLOR, io.papermc.paper.datacomponent.item.DyedItemColor.dyedItemColor(tint));
+        }
         return stack;
     }
 }

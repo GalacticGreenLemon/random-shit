@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "kinetic:block/windmill_bearing"
+    "model": "kinetic:block/windmill_base"
   }
 }

@@ -35,6 +35,10 @@ public final class WrenchHud {
     public static Component describe(Machine m) {
         Component line = Component.text(m.type().item().displayName(), Text.BRASS);
         Network n = m.network();
+        if (!m.isKinetic()) {
+            String detail = m.detail();
+            return detail == null ? line : line.append(Component.text("  " + detail, NamedTextColor.GRAY));
+        }
         if (n == null) return line.append(Component.text("  (idle)", NamedTextColor.GRAY));
         switch (n.state()) {
             case STOPPED -> line = line.append(Component.text("  no power", NamedTextColor.GRAY));

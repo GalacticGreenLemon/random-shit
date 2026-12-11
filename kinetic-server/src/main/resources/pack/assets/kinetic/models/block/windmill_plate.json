@@ -1,0 +1,149 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "casing": "kinetic:block/casing",
+    "inner": "minecraft:block/stripped_spruce_log_top",
+    "plate_side": "minecraft:block/stripped_spruce_log",
+    "plate": "kinetic:block/windmill_plate",
+    "axle": "kinetic:block/axle",
+    "particle": "minecraft:block/spruce_planks"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        12,
+        1
+      ],
+      "to": [
+        15,
+        16,
+        15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1.0,
+            6.0,
+            15.0,
+            10.0
+          ],
+          "texture": "#plate_side"
+        },
+        "south": {
+          "uv": [
+            1.0,
+            6.0,
+            15.0,
+            10.0
+          ],
+          "texture": "#plate_side"
+        },
+        "east": {
+          "uv": [
+            1.0,
+            6.0,
+            15.0,
+            10.0
+          ],
+          "texture": "#plate_side"
+        },
+        "west": {
+          "uv": [
+            1.0,
+            6.0,
+            15.0,
+            10.0
+          ],
+          "texture": "#plate_side"
+        },
+        "up": {
+          "uv": [
+            1.0,
+            1.0,
+            15.0,
+            15.0
+          ],
+          "texture": "#plate"
+        },
+        "down": {
+          "uv": [
+            1.0,
+            1.0,
+            15.0,
+            15.0
+          ],
+          "texture": "#plate_side"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        11,
+        6
+      ],
+      "to": [
+        10,
+        12,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6.0,
+            7.5,
+            10.0,
+            8.5
+          ],
+          "texture": "#axle"
+        },
+        "south": {
+          "uv": [
+            6.0,
+            7.5,
+            10.0,
+            8.5
+          ],
+          "texture": "#axle"
+        },
+        "east": {
+          "uv": [
+            6.0,
+            7.5,
+            10.0,
+            8.5
+          ],
+          "texture": "#axle"
+        },
+        "west": {
+          "uv": [
+            6.0,
+            7.5,
+            10.0,
+            8.5
+          ],
+          "texture": "#axle"
+        },
+        "up": {
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ],
+          "texture": "#axle"
+        },
+        "down": {
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ],
+          "texture": "#axle"
+        }
+      }
+    }
+  ]
+}

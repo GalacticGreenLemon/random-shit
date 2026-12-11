@@ -2,61 +2,61 @@
   "parent": "minecraft:block/block",
   "textures": {
     "casing": "kinetic:block/casing",
-    "top": "minecraft:block/stripped_spruce_log_top",
+    "inner": "minecraft:block/smooth_stone",
+    "trim": "minecraft:block/polished_andesite",
+    "plate_side": "kinetic:block/axle",
+    "plate": "kinetic:block/bearing_plate",
     "axle": "kinetic:block/axle",
-    "hub": "minecraft:block/stripped_spruce_log",
-    "spar": "minecraft:block/stripped_oak_log",
-    "sail": "minecraft:block/white_wool",
-    "particle": "minecraft:block/white_wool"
+    "particle": "minecraft:block/polished_andesite"
   },
   "elements": [
     {
       "from": [
         1,
-        0,
+        12,
         1
       ],
       "to": [
         15,
-        10,
+        16,
         15
       ],
       "faces": {
         "north": {
           "uv": [
             1.0,
-            3.0,
+            6.0,
             15.0,
-            13.0
+            10.0
           ],
-          "texture": "#casing"
+          "texture": "#plate_side"
         },
         "south": {
           "uv": [
             1.0,
-            3.0,
+            6.0,
             15.0,
-            13.0
+            10.0
           ],
-          "texture": "#casing"
+          "texture": "#plate_side"
         },
         "east": {
           "uv": [
             1.0,
-            3.0,
+            6.0,
             15.0,
-            13.0
+            10.0
           ],
-          "texture": "#casing"
+          "texture": "#plate_side"
         },
         "west": {
           "uv": [
             1.0,
-            3.0,
+            6.0,
             15.0,
-            13.0
+            10.0
           ],
-          "texture": "#casing"
+          "texture": "#plate_side"
         },
         "up": {
           "uv": [
@@ -65,7 +65,7 @@
             15.0,
             15.0
           ],
-          "texture": "#top"
+          "texture": "#plate"
         },
         "down": {
           "uv": [
@@ -74,73 +74,73 @@
             15.0,
             15.0
           ],
-          "texture": "#casing"
+          "texture": "#plate_side"
         }
       }
     },
     {
       "from": [
-        5,
-        10,
-        5
+        6,
+        11,
+        6
       ],
       "to": [
-        11,
-        16,
-        11
+        10,
+        12,
+        10
       ],
       "faces": {
         "north": {
           "uv": [
-            5.0,
-            5.0,
-            11.0,
-            11.0
+            6.0,
+            7.5,
+            10.0,
+            8.5
           ],
           "texture": "#axle"
         },
         "south": {
           "uv": [
-            5.0,
-            5.0,
-            11.0,
-            11.0
+            6.0,
+            7.5,
+            10.0,
+            8.5
           ],
           "texture": "#axle"
         },
         "east": {
           "uv": [
-            5.0,
-            5.0,
-            11.0,
-            11.0
+            6.0,
+            7.5,
+            10.0,
+            8.5
           ],
           "texture": "#axle"
         },
         "west": {
           "uv": [
-            5.0,
-            5.0,
-            11.0,
-            11.0
+            6.0,
+            7.5,
+            10.0,
+            8.5
           ],
           "texture": "#axle"
         },
         "up": {
           "uv": [
-            5.0,
-            5.0,
-            11.0,
-            11.0
+            6.0,
+            6.0,
+            10.0,
+            10.0
           ],
           "texture": "#axle"
         },
         "down": {
           "uv": [
-            5.0,
-            5.0,
-            11.0,
-            11.0
+            6.0,
+            6.0,
+            10.0,
+            10.0
           ],
           "texture": "#axle"
         }

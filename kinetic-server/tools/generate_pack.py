@@ -65,7 +65,7 @@ def face_uv(face, frm, to):
     return [u0, v0, round(u0 + w, 3), round(v0 + h, 3)]
 
 
-def el(frm, to, tex, rot=None, faces=None, uv_full=False):
+def el(frm, to, tex, rot=None, faces=None, uv_full=False, tint=False):
     """Builds a model element.
 
     tex: texture variable name for every face, or a dict mapping face names
@@ -80,6 +80,8 @@ def el(frm, to, tex, rot=None, faces=None, uv_full=False):
             continue
         uv = [0, 0, 16, 16] if uv_full else face_uv(f, frm, to)
         out["faces"][f] = {"uv": uv, "texture": "#" + t}
+        if tint:
+            out["faces"][f]["tintindex"] = 0
     if rot:
         axis, angle = rot
         out["rotation"] = {"origin": [8, 8, 8], "axis": axis, "angle": angle, "rescale": False}
@@ -184,31 +186,51 @@ def water_wheel_model():
     return model({"axle": AXLE, "paddle": SPRUCE, "rim": SPRUCE_LOG, "particle": SPRUCE}, els)
 
 
-def windmill_bearing():
-    return [
-        el((1, 0, 1), (15, 10, 15), {"*": "casing", "up": "top"}),
-        el((5, 10, 5), (11, 16, 11), "axle"),
-    ]
-
-
-def windmill_sails():
-    # Facing up, sails in the XZ plane near the top of the model. The plugin
-    # scales this part up so the sails reach about 2.5 blocks out.
-    y0, y1 = 11.2, 12.8
-    els = [
-        el((5.5, 10.5, 5.5), (10.5, 13.5, 10.5), "hub"),
-        el((-8, y0, 7.2), (24, y1, 8.8), "spar"),
-        el((7.2, y0, -8), (8.8, y1, 24), "spar"),
-        el((10, 11.6, 8.8), (24, 12.4, 14.5), "sail"),
-        el((-8, 11.6, 1.5), (6, 12.4, 7.2), "sail"),
-        el((1.5, 11.6, 10), (7.2, 12.4, 24), "sail"),
-        el((8.8, 11.6, -8), (14.5, 12.4, 6), "sail"),
-    ]
+def bearing_base(trim=False):
+    # Facing up. The top 4 px are the plate, a separate part that turns.
+    els = [el((0, 0, 0), (16, 12, 16), {"*": "casing", "up": "inner"})]
+    if trim:
+        els.append(el((-0.01, 1, -0.01), (16.01, 3, 16.01), "trim", faces=("north", "south", "east", "west")))
     return els
 
 
-WINDMILL_TEX = {"casing": CASING, "top": SPRUCE_LOG_TOP, "axle": AXLE, "hub": SPRUCE_LOG,
-                "spar": OAK_LOG, "sail": WOOL, "particle": WOOL}
+def bearing_plate():
+    return [
+        el((1, 12, 1), (15, 16, 15), {"*": "plate_side", "up": "plate"}),
+        el((6, 11, 6), (10, 12, 10), "axle"),
+    ]
+
+
+WINDMILL_TEX = {"casing": CASING, "inner": SPRUCE_LOG_TOP, "plate_side": SPRUCE_LOG,
+                "plate": f"{NS}:block/windmill_plate", "axle": AXLE, "particle": SPRUCE}
+MECH_BEARING_TEX = {"casing": CASING, "inner": SMOOTH_STONE, "trim": ANDESITE, "plate_side": AXLE,
+                    "plate": f"{NS}:block/bearing_plate", "axle": AXLE, "particle": ANDESITE}
+
+
+def sail_elements(upright=False):
+    """A canvas panel in a spruce frame, with a batten across the middle and
+    steel corner brackets. Facing up (thin along Y); upright for the item icon.
+    Only the canvas takes the dye tint."""
+    def box(frm, to, tex, tint=False):
+        if upright:  # lie the panel in the XY plane instead
+            frm, to = (frm[0], frm[2], frm[1]), (to[0], to[2], to[1])
+        return el(frm, to, tex, tint=tint)
+    els = [
+        box((2, 7.5, 2), (14, 8.5, 14), "canvas", tint=True),
+        box((0, 6.75, 0), (16, 9.25, 2), "frame"),
+        box((0, 6.75, 14), (16, 9.25, 16), "frame"),
+        box((0, 6.75, 2), (2, 9.25, 14), "frame"),
+        box((14, 6.75, 2), (16, 9.25, 14), "frame"),
+        box((2, 7.25, 7.25), (14, 8.75, 8.75), "batten"),
+    ]
+    for x in (0, 13):
+        for z in (0, 13):
+            els.append(box((x - 0.25, 6.5, z - 0.25), (x + 3.25, 9.5, z + 3.25), "bracket"))
+    return els
+
+
+SAIL_TEX = {"canvas": f"{NS}:block/sail_canvas", "frame": SPRUCE_LOG, "batten": OAK_LOG,
+            "bracket": AXLE, "particle": WOOL}
 
 
 def motor_body():
@@ -451,6 +473,53 @@ def axle_texture():
     return img
 
 
+def plate_texture(wood):
+    """Front plate of a bearing: planks (windmill) or steel (mechanical), with a bolted hub."""
+    rng = random.Random(13 if wood else 17)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            if wood:
+                plank = (118, 86, 54) if (y // 4) % 2 == 0 else (108, 78, 49)
+                c = jitter(rng, plank, 6)
+                if y % 4 == 3:
+                    c = jitter(rng, (80, 57, 34), 4)
+            else:
+                base = 132 + int(10 * math.sin(y * 0.8)) + rng.randint(-5, 5)
+                c = (base, base + 2, base + 5, 255)
+                if x in (7, 8) or y in (7, 8):
+                    c = (104, 106, 112, 255)
+            if x in (0, 15) or y in (0, 15):
+                c = jitter(rng, (72, 60, 46) if wood else (86, 88, 94), 4)
+            px[x, y] = c
+    for y in range(5, 11):
+        for x in range(5, 11):
+            px[x, y] = jitter(rng, (92, 94, 100), 4) if wood else jitter(rng, (164, 166, 172), 4)
+    for (x, y) in ((5, 5), (10, 5), (5, 10), (10, 10)):
+        px[x, y] = (210, 210, 204, 255)
+    for (x, y) in ((7, 7), (8, 7), (7, 8), (8, 8)):
+        px[x, y] = (54, 54, 58, 255)
+    return img
+
+
+def sail_canvas_texture():
+    """Nearly white woven canvas (the dye tint multiplies it) with stitched edges."""
+    rng = random.Random(21)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            v = 232 + rng.randint(-5, 5)
+            if (x + y) % 2 == 0:
+                v -= 7  # weave
+            if x in (2, 13) or y in (2, 13):
+                v = 206 if (x + y) % 3 else 224  # stitching inside the frame
+            v = max(0, min(255, v))
+            px[x, y] = (v, v, v - 2, 255)
+    return img
+
+
 def wrench_texture():
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     px = img.load()
@@ -504,14 +573,17 @@ def write_json(rel, data):
     path.write_text(json.dumps(data, indent=2) + "\n")
 
 
-def item_def(name, model_path):
-    write_json(f"assets/{NS}/items/{name}.json",
-               {"model": {"type": "minecraft:model", "model": f"{NS}:{model_path}"}})
+def item_def(name, model_path, dyed=False):
+    m = {"type": "minecraft:model", "model": f"{NS}:{model_path}"}
+    if dyed:
+        # Tinted by the item's dyed_color component; plain white without one.
+        m["tints"] = [{"type": "minecraft:dye", "default": -1}]
+    write_json(f"assets/{NS}/items/{name}.json", {"model": m})
 
 
-def block_model(name, data, item_name=None):
+def block_model(name, data, item_name=None, dyed=False):
     write_json(f"assets/{NS}/models/block/{name}.json", data)
-    item_def(item_name or name, f"block/{name}")
+    item_def(item_name or name, f"block/{name}", dyed)
 
 
 def flat_item(name, texture):
@@ -545,6 +617,9 @@ def main():
     save(belt_frames(False, frames=1), "block/belt_idle.png")
     save(depot_top_texture(), "block/depot_top.png")
     save(axle_texture(), "block/axle.png")
+    save(plate_texture(True), "block/windmill_plate.png")
+    save(plate_texture(False), "block/bearing_plate.png")
+    save(sail_canvas_texture(), "block/sail_canvas.png")
 
     # Half-height machines stand on a petrified oak slab, a block that never
     # generates; draw its bottom half as nothing so only our model shows.
@@ -564,13 +639,16 @@ def main():
     block_model("machine_casing", casing_model())
     block_model("water_wheel", water_wheel_model())
     block_model("depot", depot_model())
+    block_model("sail", model(SAIL_TEX, sail_elements(upright=True)), dyed=True)
+    block_model("sail_panel", model(SAIL_TEX, sail_elements()), dyed=True)
     for name, tex in (("conveyor", BELT_IDLE), ("conveyor_forward", BELT), ("conveyor_reverse", BELT_REV)):
         block_model(name, conveyor_model(tex))
 
     # Multi-part machines: one model per part, plus a combined model for the item icon.
     multipart = {
         "hand_crank": (CRANK_TEX, {"base": crank_base(), "handle": crank_handle()}, False),
-        "windmill": (WINDMILL_TEX, {"bearing": windmill_bearing(), "sails": windmill_sails()}, True),
+        "windmill": (WINDMILL_TEX, {"base": bearing_base(), "plate": bearing_plate()}, False),
+        "mechanical_bearing": (MECH_BEARING_TEX, {"base": bearing_base(trim=True), "plate": bearing_plate()}, False),
         "infinite_motor": (MOTOR_TEX, {"body": motor_body(), "shaft": motor_shaft()}, False),
         "mill": (MILL_TEX, {"base": mill_base(), "stone": mill_stone()}, False),
         "press": (PRESS_TEX, {"frame": press_frame(), "head": press_head()}, False),
