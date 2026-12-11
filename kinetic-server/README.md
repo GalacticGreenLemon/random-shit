@@ -22,7 +22,7 @@ Built for **Paper 26.4** (Java 25).
 
 ## Install
 
-1. Drop `KineticServer-0.1.0.jar` into `plugins/`.
+1. Drop `KineticServer-0.1.0.jar` into `plugins/`. A prebuilt copy is in [`dist/`](dist/).
 2. Open TCP port **8163** the same way you opened the game port (it serves the resource pack).
 3. Restart. Players get the pack when they join.
 
