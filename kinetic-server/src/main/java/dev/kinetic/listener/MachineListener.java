@@ -76,6 +76,7 @@ public final class MachineListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onInteract(PlayerInteractEvent e) {
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getClickedBlock() == null) return;
+        if (dev.kinetic.item.Guide.is(e.getItem())) return; // reading about it (GuideListener)
         Player p = e.getPlayer();
         Block clicked = e.getClickedBlock();
         Machine target = manager.at(clicked);

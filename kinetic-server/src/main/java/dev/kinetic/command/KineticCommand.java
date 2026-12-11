@@ -42,6 +42,8 @@ public final class KineticCommand implements BasicCommand {
             case "give" -> give(sender, args);
             case "menu", "items" -> menu(source);
             case "list" -> list(sender);
+            case "guide", "book" -> guide(source, args);
+            case "ponder" -> ponder(source, args);
             case "pack" -> pack(sender, args);
             case "place" -> place(sender, args);
             case "info" -> info(sender, args);
@@ -62,6 +64,8 @@ public final class KineticCommand implements BasicCommand {
 
     private void help(CommandSender sender) {
         sender.sendMessage(Text.prefix().append(Component.text("Commands:")));
+        sender.sendMessage(Component.text(" /kinetic ponder [item]", NamedTextColor.YELLOW).append(Text.info(" - watch how a machine works")));
+        sender.sendMessage(Component.text(" /kinetic guide [item]", NamedTextColor.YELLOW).append(Text.info(" - read the guide")));
         sender.sendMessage(Component.text(" /kinetic menu", NamedTextColor.YELLOW).append(Text.info(" - item menu (take items in creative)")));
         sender.sendMessage(Component.text(" /kinetic list", NamedTextColor.YELLOW).append(Text.info(" - every Kinetic item")));
         sender.sendMessage(Component.text(" /kinetic pack", NamedTextColor.YELLOW).append(Text.info(" - re-send the resource pack")));
@@ -145,6 +149,53 @@ public final class KineticCommand implements BasicCommand {
         }
     }
 
+    /** /kinetic ponder [item | next | replay | close]: watch a machine's scene. */
+    private void ponder(CommandSourceStack source, String[] args) {
+        CommandSender sender = source.getSender();
+        Player p = source.getExecutor() instanceof Player ex ? ex : sender instanceof Player self ? self : null;
+        if (p == null) {
+            sender.sendMessage(Text.prefix().append(Component.text("Only players can ponder.", NamedTextColor.RED)));
+            return;
+        }
+        dev.kinetic.ponder.Ponder ponder = dev.kinetic.ponder.Ponder.get();
+        String what = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
+        switch (what) {
+            case "" -> dev.kinetic.ponder.PonderMenu.open(p);
+            case "next" -> ponder.next(p);
+            case "replay" -> ponder.replay(p);
+            case "close", "stop" -> ponder.stop(p);
+            default -> {
+                KItem item = KItem.byId(what);
+                if (item == null) {
+                    sender.sendMessage(Text.prefix().append(Component.text("Unknown item: " + what + " (see /kinetic list)", NamedTextColor.RED)));
+                } else if (!ponder.start(p, item)) {
+                    sender.sendMessage(Text.prefix().append(Component.text("No scene for " + item.displayName() + " yet.", NamedTextColor.RED)));
+                }
+            }
+        }
+    }
+
+    /** /kinetic guide [item]: opens the guide, or one item's entry. */
+    private void guide(CommandSourceStack source, String[] args) {
+        CommandSender sender = source.getSender();
+        Player p = source.getExecutor() instanceof Player ex ? ex : sender instanceof Player self ? self : null;
+        if (p == null) {
+            sender.sendMessage(Text.prefix().append(Component.text("Only players can read the guide.", NamedTextColor.RED)));
+            return;
+        }
+        KItem item = null;
+        if (args.length > 1) {
+            item = KItem.byId(args[1]);
+            if (item == null) {
+                sender.sendMessage(Text.prefix().append(Component.text("Unknown item: " + args[1] + " (see /kinetic list)", NamedTextColor.RED)));
+                return;
+            }
+        }
+        if (!dev.kinetic.listener.GuideListener.open(p, item)) {
+            sender.sendMessage(Text.prefix().append(Component.text("The guide has no page for " + item.displayName() + ".", NamedTextColor.RED)));
+        }
+    }
+
     private void menu(CommandSourceStack source) {
         CommandSender sender = source.getSender();
         Player p = source.getExecutor() instanceof Player ex ? ex : sender instanceof Player self ? self : null;
@@ -196,6 +247,12 @@ public final class KineticCommand implements BasicCommand {
             sender.sendMessage(Text.prefix().append(Component.text("No such player.", NamedTextColor.RED)));
             return;
         }
+        if (args[1].equalsIgnoreCase("guide")) {
+            target.getInventory().addItem(dev.kinetic.item.Guide.stack()).values()
+                    .forEach(s -> target.getWorld().dropItem(target.getLocation(), s));
+            sender.sendMessage(Text.prefix().append(Component.text("Gave " + target.getName() + " the guide")));
+            return;
+        }
         List<KItem> items = new ArrayList<>();
         if (args[1].equalsIgnoreCase("all")) items.addAll(Arrays.asList(KItem.values()));
         else {
@@ -224,7 +281,7 @@ public final class KineticCommand implements BasicCommand {
     public Collection<String> suggest(CommandSourceStack source, String[] args) {
         boolean admin = source.getSender().hasPermission("kinetic.admin");
         if (args.length <= 1) {
-            List<String> subs = new ArrayList<>(List.of("menu", "list", "pack", "help"));
+            List<String> subs = new ArrayList<>(List.of("ponder", "guide", "menu", "list", "pack", "help"));
             if (admin) subs.addAll(List.of("give", "stats", "place", "info"));
             return filter(subs, args.length == 0 ? "" : args[0]);
         }
@@ -233,12 +290,20 @@ public final class KineticCommand implements BasicCommand {
             opts.addAll(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList());
             return filter(opts, args[1]);
         }
+        if (args[0].equalsIgnoreCase("ponder") && args.length == 2) {
+            List<String> opts = new ArrayList<>(List.of("next", "replay", "close"));
+            for (KItem item : KItem.values()) opts.add(item.id());
+            return filter(opts, args[1]);
+        }
+        if (args[0].equalsIgnoreCase("guide") && args.length == 2) {
+            return filter(Arrays.stream(KItem.values()).map(KItem::id).toList(), args[1]);
+        }
         if (args[0].equalsIgnoreCase("place") && admin && args.length == 2) {
             return filter(Arrays.stream(MachineType.values()).map(MachineType::id).toList(), args[1]);
         }
         if (args[0].equalsIgnoreCase("give") && admin) {
             if (args.length == 2) {
-                List<String> ids = new ArrayList<>(List.of("all"));
+                List<String> ids = new ArrayList<>(List.of("all", "guide"));
                 for (KItem item : KItem.values()) ids.add(item.id());
                 return filter(ids, args[1]);
             }

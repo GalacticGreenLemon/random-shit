@@ -17,6 +17,7 @@ Built for **Paper 26.4** (Java 25).
 | Custom blocks | A **barrier** block for collision, plus one or more **item display** entities that draw the machine. |
 | Custom models and textures | Every item is a vanilla clock with an `item_model` component pointing into the resource pack. |
 | Creative tab | Creative tabs are built into the client, so `/kinetic menu` opens a chest with every item instead. |
+| Ponder screen | A vanilla client can't open a custom screen, so the scene is built in the world: a small stage of display entities in front of the player that only they can see. While it plays, blocks and machines where it stands are hidden from that player's view (and only theirs). Captions are text displays, the progress bar is a boss bar, and the controls are clickable chat buttons. |
 | Moving structures (contraptions) | A bearing lifts the blocks built on its front out of the world and draws each one with a **block display** entity. Turning the structure means sending every display a new rotation; when it stops, the blocks go back into the world at the nearest quarter turn. |
 | Spinning parts | The server sends a target rotation to the display entity and the client interpolates towards it, so the spin is smooth without a packet every frame. |
 | "Download the mod" | The plugin zips its own resource pack and serves it **on the game port**: a connection that starts with an HTTP request gets the zip, everything else goes to Minecraft as usual. Players get the normal "this server uses a resource pack" prompt. |
@@ -31,6 +32,31 @@ Built for **Paper 26.4** (Java 25).
 
 In creative, `/kinetic menu` gives you the items (click for one, shift-click for a stack).
 In survival, craft them; the recipes are in the recipe book.
+
+New players get a **Kinetic Guide** when they first join (turn that off with
+`guide.give-on-first-join: false` in `config.yml`).
+
+## Ponder scenes and the guide
+
+![A ponder scene for the mixer and basin](docs/ponder.png)
+
+Every machine has a short animated scene that shows how it works, like a ponder screen:
+
+- **Right-click a machine with the Kinetic Guide** to watch its scene.
+- **Right-click anywhere else** with the guide (or run `/kinetic ponder`) to pick a machine
+  from a menu. In that menu, right-click an icon to read its page instead.
+- `/kinetic ponder <item>` plays one directly, for example `/kinetic ponder mixer`.
+
+The scene plays on a small stage in front of you, with captions pointing at the parts and
+a progress bar at the top. Chat buttons let you skip to the next step, replay, close it or
+pick another machine. Only you see it. Blocks and machines where it stands are hidden from
+your view while it plays, and come back when it ends; the world itself doesn't change. It
+closes 30 seconds after it finishes, or when you walk more than 24 blocks away.
+
+The guide is also a written book with a page for every item (what it does, its stress use
+and its recipe). Read it with `/kinetic guide`, or `/kinetic guide <item>` for one page.
+A crafted guide shows one page until you first use it, then fills in. When a plugin update
+changes the pages, an older copy updates the next time you use it.
 
 ### If machines show up as purple and black cubes
 
@@ -237,6 +263,7 @@ All recipes are in the recipe book (players learn them on join).
 | Mechanical Mixer | cogwheel / machine casing / iron sheet, stacked vertically |
 | Deployer | shaft / machine casing / copper sheet, stacked vertically |
 | Wrench | nugget _ nugget / _ ingot _ / _ stick _ |
+| Kinetic Guide | book + cogwheel (shapeless) |
 
 Sheets only come from the Power Press, so a press comes before drills and fans.
 
@@ -245,6 +272,8 @@ Sheets only come from the Power Press, so a press comes before drills and fans.
 | Command | Permission |
 | --- | --- |
 | `/kinetic menu` (item menu; taking items needs creative or admin) | everyone |
+| `/kinetic ponder [item]` (watch a machine's scene; no item opens the picker), `/kinetic ponder next\|replay\|close` | everyone |
+| `/kinetic guide [item]` (read the guide, or one item's page) | everyone |
 | `/kinetic list`, `/kinetic pack` (re-send the pack) | everyone |
 | `/kinetic give <item\|all> [amount] [player]` | `kinetic.admin` |
 | `/kinetic place <machine> <x> <y> <z> [facing/axis]` | `kinetic.admin` |
@@ -335,9 +364,26 @@ With a vanilla 26.4 client joining that server:
   wheat it sweeps
 - belt arrows pointing the way things move, and close-ups of cogwheels, the large cogwheel,
   crushing wheels and the saw with no flickering faces
+- ponder scenes for every machine (21 written scenes plus a generic one for the rest), with captions
+  beside the stage, highlights, the progress bar, and the chat buttons (next step, replay,
+  close) clicked from the client
+- right-clicking a machine with the guide playing its scene, right-clicking the air opening
+  the machine menu, and the menu's left-click (scene) and right-click (that item's page)
+- a scene started facing a crafting table, and one started by clicking a machine in a wheat
+  field: the table, the machine and the crops were hidden from view while it played, and
+  all came back on close
+- crafting in survival from the client: a gearbox from casing and cogwheel, and a guide
+  from book and cogwheel (one page, then the full 67 pages after the first right-click)
 
 ## Changelog
 
+- **0.13.0**: **Ponder scenes**: an animated 3D scene for every machine, played in front
+  of you and seen only by you, with captions, highlights and chat buttons (next step,
+  replay, close, other machines). The new **Kinetic Guide** opens them: right-click a
+  machine with it, or anywhere else for a menu of machines. It's also a book with a page
+  per item. New players get one, and it crafts from a book and a cogwheel. **Fixed
+  crafting**: no recipe that takes this plugin's own items worked (gearbox, large
+  cogwheel, mill, bearings, drills and the rest were blocked); they all craft now.
 - **0.12.0**: **Tunnel bores**: drills, saws and harvesters work on bearing builds, and a cart
   with a drilling bearing stops and bores until the face ahead is clear. **Mechanical
   Harvester** for carts and bearings. Chests and barrels ride on bearings and carts with their
@@ -385,5 +431,4 @@ With a vanilla 26.4 client joining that server:
 
 ## Ideas for next
 
-Belts that span multiple blocks, item vault, steam engine, ploughs and deployers on carts,
-a pondering-style guide book.
+Belts that span multiple blocks, item vault, steam engine, ploughs and deployers on carts.

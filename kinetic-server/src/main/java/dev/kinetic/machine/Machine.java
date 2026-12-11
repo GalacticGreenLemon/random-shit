@@ -208,6 +208,12 @@ public abstract class Machine {
         return out;
     }
 
+    /** Its parts as they look turning at {@code speed} (for a machine that's only drawn, not placed). */
+    public List<DisplayPart> partsForDrawing(double speed) {
+        this.speed = speed;
+        return partsForDrawing();
+    }
+
     public Vector3f spinAxisVector() {
         return spinAxis();
     }

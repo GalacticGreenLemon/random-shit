@@ -31,6 +31,7 @@ import java.util.Map;
 public final class KineticPlugin extends JavaPlugin implements Listener {
     private MachineManager machines;
     private dev.kinetic.contraption.CartContraptions carts;
+    private dev.kinetic.ponder.Ponder ponder;
     private PackServer pack;
 
     @Override
@@ -53,6 +54,10 @@ public final class KineticPlugin extends JavaPlugin implements Listener {
         pm.registerEvents(new ChunkListener(this, machines), this);
         pm.registerEvents(new CraftGuard(), this);
         pm.registerEvents(new ItemMenu(), this);
+        pm.registerEvents(new dev.kinetic.listener.GuideListener(this, machines), this);
+        ponder = new dev.kinetic.ponder.Ponder(this, machines);
+        pm.registerEvents(ponder, this);
+        pm.registerEvents(new dev.kinetic.ponder.PonderMenu(), this);
         pm.registerEvents(pack, this);
         pm.registerEvents(carts, this);
         pm.registerEvents(this, this);
@@ -65,6 +70,7 @@ public final class KineticPlugin extends JavaPlugin implements Listener {
             machines.tick();
             carts.tick();
             dig.tick();
+            ponder.tick();
         }, 1, 1);
         getServer().getScheduler().runTaskTimer(this, hud::tick, 5, 4);
 
@@ -75,6 +81,7 @@ public final class KineticPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (ponder != null) ponder.shutdown();
         if (carts != null) carts.shutdown();
         if (machines != null) machines.shutdown();
         if (pack != null) pack.stop();

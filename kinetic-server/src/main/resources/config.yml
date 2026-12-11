@@ -34,3 +34,8 @@ contraptions:
   # Most blocks a bearing can turn at once. Every block is one entity, so
   # very large contraptions cost bandwidth for everyone watching them.
   max-blocks: 256
+
+guide:
+  # Give every player a Kinetic Guide (a book about all the machines) the
+  # first time they join with this plugin installed.
+  give-on-first-join: true

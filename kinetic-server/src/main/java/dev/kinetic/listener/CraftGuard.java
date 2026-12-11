@@ -1,6 +1,7 @@
 package dev.kinetic.listener;
 
 import dev.kinetic.item.KItem;
+import dev.kinetic.item.Recipes;
 import org.bukkit.Keyed;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -14,7 +15,7 @@ public final class CraftGuard implements Listener {
     public void onPrepare(PrepareItemCraftEvent e) {
         Recipe recipe = e.getRecipe();
         if (recipe == null) return;
-        if (recipe instanceof Keyed k && k.getKey().getNamespace().equals(KItem.NAMESPACE)) return;
+        if (recipe instanceof Keyed k && Recipes.ours(k.getKey())) return;
         for (ItemStack s : e.getInventory().getMatrix()) {
             if (KItem.of(s) != null) {
                 e.getInventory().setResult(null);

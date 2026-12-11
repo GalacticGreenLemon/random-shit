@@ -1,5 +1,6 @@
 package dev.kinetic.listener;
 
+import dev.kinetic.item.Guide;
 import dev.kinetic.item.KItem;
 import dev.kinetic.util.Text;
 import net.kyori.adventure.text.Component;
@@ -53,12 +54,13 @@ public final class ItemMenu implements Listener {
             if (item == KItem.INFINITE_MOTOR && !admin) continue;
             items.add(item);
         }
-        int rows = Math.max(1, Math.min(6, (items.size() + 8) / 9));
+        int rows = Math.max(1, Math.min(6, (items.size() + 9) / 9));
         Holder holder = new Holder(take);
         Inventory inv = Bukkit.createInventory(holder, rows * 9,
                 Component.text(take ? "Kinetic Items" : "Kinetic Items (craft these)"));
         holder.inventory = inv;
         for (int i = 0; i < items.size() && i < inv.getSize(); i++) inv.setItem(i, items.get(i).stack());
+        if (items.size() < inv.getSize()) inv.setItem(items.size(), Guide.stack());
         player.openInventory(inv);
         if (!take) {
             player.sendMessage(Text.prefix().append(Text.info(
@@ -76,6 +78,13 @@ public final class ItemMenu implements Listener {
         }
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player player)) return;
+        if (Guide.is(e.getCurrentItem())) {
+            // The guide is free for anyone.
+            player.getInventory().addItem(Guide.stack()).values()
+                    .forEach(left -> player.getWorld().dropItem(player.getLocation(), left));
+            player.playSound(player, Sound.UI_BUTTON_CLICK, 0.4f, 1.4f);
+            return;
+        }
         KItem item = KItem.of(e.getCurrentItem());
         if (item == null) return;
         if (!holder.canTake) {

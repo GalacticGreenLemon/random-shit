@@ -26,6 +26,11 @@ public final class Recipes {
         return KEYS;
     }
 
+    /** Whether a recipe is one of this plugin's (they may use its items as ingredients). */
+    public static boolean ours(NamespacedKey key) {
+        return KEYS.contains(key);
+    }
+
     private static RecipeChoice exact(KItem item) {
         return new RecipeChoice.ExactChoice(item.stack());
     }
@@ -114,6 +119,14 @@ public final class Recipes {
                 Map.of('R', mat(Material.RAIL), 'C', casing, 'X', mat(Material.REDSTONE)));
         shaped(plugin, KItem.WRENCH, 1, new String[]{"N N", " I ", " S "},
                 Map.of('N', mat(Material.IRON_NUGGET), 'I', mat(Material.IRON_INGOT), 'S', mat(Material.STICK)));
+
+        NamespacedKey guide = new NamespacedKey(plugin, "guide");
+        ShapelessRecipe g = new ShapelessRecipe(guide, Guide.light());
+        g.addIngredient(mat(Material.BOOK));
+        g.addIngredient(cog);
+        g.setCategory(CraftingBookCategory.MISC);
+        g.setGroup("kinetic");
+        add(g, guide);
     }
 
     public static void unregister() {
