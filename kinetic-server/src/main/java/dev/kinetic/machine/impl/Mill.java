@@ -87,6 +87,11 @@ public class Mill extends Machine implements ItemAcceptor {
     }
 
     @Override
+    public int room(ItemStack stack) {
+        return Processing.mill(stack) == null ? 0 : ItemAcceptor.roomIn(input, stack);
+    }
+
+    @Override
     public ItemStack accept(ItemStack stack) {
         if (Processing.mill(stack) == null) return stack;
         int space;

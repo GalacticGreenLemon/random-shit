@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "side": "kinetic:block/vault_side",
+    "frame": "kinetic:block/vault_frame",
+    "particle": "kinetic:block/vault_side"
+  },
+  "elements": []
+}

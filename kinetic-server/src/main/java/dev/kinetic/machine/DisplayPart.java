@@ -83,6 +83,20 @@ public final class DisplayPart {
         push(transformation(lastAngle, null), ticks);
     }
 
+    /** Sets where the part sits and how it's turned, before it's spawned (an arm's joints). */
+    public DisplayPart pose(Vector3f translation, Quaternionf rotation) {
+        this.translation.set(translation);
+        this.orient.set(rotation);
+        return this;
+    }
+
+    /** Moves and turns the part together, animated over {@code ticks}. */
+    public void moveTo(Vector3f translation, Quaternionf rotation, int ticks) {
+        pose(translation, rotation);
+        if (entity == null) return;
+        push(transformation(0, null), ticks);
+    }
+
     public DisplayPart spinRatio(float ratio) {
         this.spinRatio = ratio;
         return this;

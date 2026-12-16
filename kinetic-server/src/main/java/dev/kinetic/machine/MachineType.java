@@ -2,6 +2,8 @@ package dev.kinetic.machine;
 
 import dev.kinetic.item.KItem;
 import dev.kinetic.machine.impl.Basin;
+import dev.kinetic.machine.impl.ItemVault;
+import dev.kinetic.machine.impl.MechanicalArm;
 import dev.kinetic.machine.impl.Clutch;
 import dev.kinetic.machine.impl.CartAssembler;
 import dev.kinetic.machine.impl.Conveyor;
@@ -69,6 +71,8 @@ public enum MachineType {
     DEPLOYER(KItem.DEPLOYER, OrientKind.FACING, Material.ANDESITE, 16, Deployer::new),
     HARVESTER(KItem.HARVESTER, OrientKind.FACING, Material.IRON_BLOCK, 10, Harvester::new),
     FUNNEL(KItem.FUNNEL, OrientKind.FACING, Material.ANDESITE, 8, Funnel::new),
+    MECHANICAL_ARM(KItem.MECHANICAL_ARM, OrientKind.NONE, Material.ANDESITE, 12, MechanicalArm::new, Shape.LOW),
+    ITEM_VAULT(KItem.ITEM_VAULT, OrientKind.NONE, Material.IRON_BLOCK, 20, ItemVault::new),
     CART_ASSEMBLER(KItem.CART_ASSEMBLER, OrientKind.NONE, Material.IRON_BLOCK, 14, CartAssembler::new),
     MECHANICAL_PISTON(KItem.MECHANICAL_PISTON, OrientKind.FACING, Material.ANDESITE, 16, MechanicalPiston::new),
     PISTON_POLE(KItem.PISTON_POLE, OrientKind.AXIS, Material.IRON_BLOCK, 6, PistonPole::new),

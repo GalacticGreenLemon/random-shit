@@ -62,6 +62,9 @@ public final class KineticPlugin extends JavaPlugin implements Listener {
         pm.registerEvents(carts, this);
         dev.kinetic.listener.GlueListener glue = new dev.kinetic.listener.GlueListener();
         pm.registerEvents(glue, this);
+        dev.kinetic.listener.ArmListener arms = new dev.kinetic.listener.ArmListener(machines);
+        pm.registerEvents(arms, this);
+        pm.registerEvents(new dev.kinetic.listener.VaultMenu(), this);
         pm.registerEvents(this, this);
 
         registerCommand("kinetic", "Kinetic machines", List.of("kin"), new KineticCommand(this));
@@ -76,6 +79,7 @@ public final class KineticPlugin extends JavaPlugin implements Listener {
         }, 1, 1);
         getServer().getScheduler().runTaskTimer(this, hud::tick, 5, 4);
         getServer().getScheduler().runTaskTimer(this, glue::tick, 7, 6);
+        getServer().getScheduler().runTaskTimer(this, arms::tick, 9, 6);
 
         // Covers /reload or a late enable with players already online.
         for (Player p : getServer().getOnlinePlayers()) p.discoverRecipes(Recipes.keys());

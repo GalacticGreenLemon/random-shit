@@ -78,6 +78,7 @@ public final class MachineListener implements Listener {
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getClickedBlock() == null) return;
         if (dev.kinetic.item.Guide.is(e.getItem())) return; // reading about it (GuideListener)
         if (dev.kinetic.item.KItem.SUPER_GLUE.matches(e.getItem())) return; // gluing (GlueListener)
+        if (ArmListener.consumed(e.getPlayer())) return; // marking an arm's targets (ArmListener)
         Player p = e.getPlayer();
         Block clicked = e.getClickedBlock();
         Machine target = manager.at(clicked);

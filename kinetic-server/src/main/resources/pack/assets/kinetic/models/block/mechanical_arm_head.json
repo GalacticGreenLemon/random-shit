@@ -1,0 +1,218 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "casing": "kinetic:block/casing",
+    "stone": "minecraft:block/polished_andesite",
+    "trim": "minecraft:block/copper_block",
+    "axle": "kinetic:block/axle",
+    "claw": "minecraft:block/iron_block",
+    "top": "minecraft:block/smooth_stone",
+    "particle": "minecraft:block/polished_andesite"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        6.5,
+        6
+      ],
+      "to": [
+        10,
+        10.5,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ],
+          "texture": "#stone"
+        },
+        "south": {
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ],
+          "texture": "#stone"
+        },
+        "east": {
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ],
+          "texture": "#stone"
+        },
+        "west": {
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ],
+          "texture": "#stone"
+        },
+        "up": {
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ],
+          "texture": "#trim"
+        },
+        "down": {
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ],
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        10.5,
+        7.25
+      ],
+      "to": [
+        7.25,
+        15,
+        8.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7.375,
+            5.75,
+            8.625,
+            10.25
+          ],
+          "texture": "#claw"
+        },
+        "south": {
+          "uv": [
+            7.375,
+            5.75,
+            8.625,
+            10.25
+          ],
+          "texture": "#claw"
+        },
+        "east": {
+          "uv": [
+            7.25,
+            5.75,
+            8.75,
+            10.25
+          ],
+          "texture": "#claw"
+        },
+        "west": {
+          "uv": [
+            7.25,
+            5.75,
+            8.75,
+            10.25
+          ],
+          "texture": "#claw"
+        },
+        "up": {
+          "uv": [
+            7.375,
+            7.25,
+            8.625,
+            8.75
+          ],
+          "texture": "#claw"
+        },
+        "down": {
+          "uv": [
+            7.375,
+            7.25,
+            8.625,
+            8.75
+          ],
+          "texture": "#claw"
+        }
+      }
+    },
+    {
+      "from": [
+        8.75,
+        10.5,
+        7.25
+      ],
+      "to": [
+        10,
+        15,
+        8.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7.375,
+            5.75,
+            8.625,
+            10.25
+          ],
+          "texture": "#claw"
+        },
+        "south": {
+          "uv": [
+            7.375,
+            5.75,
+            8.625,
+            10.25
+          ],
+          "texture": "#claw"
+        },
+        "east": {
+          "uv": [
+            7.25,
+            5.75,
+            8.75,
+            10.25
+          ],
+          "texture": "#claw"
+        },
+        "west": {
+          "uv": [
+            7.25,
+            5.75,
+            8.75,
+            10.25
+          ],
+          "texture": "#claw"
+        },
+        "up": {
+          "uv": [
+            7.375,
+            7.25,
+            8.625,
+            8.75
+          ],
+          "texture": "#claw"
+        },
+        "down": {
+          "uv": [
+            7.375,
+            7.25,
+            8.625,
+            8.75
+          ],
+          "texture": "#claw"
+        }
+      }
+    }
+  ]
+}

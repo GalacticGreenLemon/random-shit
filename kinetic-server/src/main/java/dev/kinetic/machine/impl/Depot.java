@@ -110,6 +110,17 @@ public class Depot extends Machine implements ItemAcceptor {
         return null;
     }
 
+    /** A copy of what {@link #extract} would give out next, or null. */
+    public ItemStack peek(boolean includeHeld) {
+        if (!outputs.isEmpty()) return outputs.getFirst().clone();
+        return includeHeld && held != null ? held.clone() : null;
+    }
+
+    @Override
+    public int room(ItemStack stack) {
+        return outputs.isEmpty() ? ItemAcceptor.roomIn(held, stack) : 0;
+    }
+
     @Override
     public ItemStack accept(ItemStack stack) {
         if (!outputs.isEmpty()) return stack; // take the finished items off first

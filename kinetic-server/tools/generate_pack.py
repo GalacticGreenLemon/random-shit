@@ -693,6 +693,118 @@ def gantry_carriage_model():
     ])
 
 
+# Mechanical Arm. The plugin poses each part itself; every moving part is
+# modelled with its joint at the middle of the model (8, 8, 8), pointing up.
+ARM_TEX = {"casing": CASING, "stone": ANDESITE, "trim": COPPER, "axle": AXLE, "claw": IRON,
+           "top": SMOOTH_STONE, "particle": ANDESITE}
+
+
+def arm_base():
+    return [
+        el((1, 0, 1), (15, 3, 15), {"*": "stone", "up": "top", "down": "stone"}),
+        el((3, 3, 3), (13, 4, 13), "trim"),
+    ]
+
+
+def arm_swivel():
+    # The turntable, and the two cheeks holding the shoulder pin (at y = 11).
+    return [
+        el((4, 4, 4), (12, 7, 12), {"*": "stone", "up": "casing"}),
+        el((4.5, 7, 6), (6, 13, 10), "trim"),
+        el((10, 7, 6), (11.5, 13, 10), "trim"),
+        el((4, 10, 7), (12, 12, 9), "axle"),
+    ]
+
+
+def arm_lower():
+    return [
+        el((6.25, 6.5, 6.5), (9.75, 9.5, 9.5), "trim"),
+        el((6.5, 8, 6.75), (9.5, 26, 9.25), "stone"),
+    ]
+
+
+def arm_upper():
+    return [
+        el((6, 6.75, 6.75), (10, 9.25, 9.25), "trim"),
+        el((7, 8, 7.25), (9, 26, 8.75), "trim"),
+    ]
+
+
+def arm_head():
+    return [
+        el((6, 6.5, 6), (10, 10.5, 10), {"*": "stone", "up": "trim"}),
+        el((6, 10.5, 7.25), (7.25, 15, 8.75), "claw"),
+        el((8.75, 10.5, 7.25), (10, 15, 8.75), "claw"),
+    ]
+
+
+def arm_icon():
+    """The arm raised and reaching forward, for the item icon."""
+    def tilt(e, origin, angle):
+        e["rotation"] = {"origin": list(origin), "axis": "x", "angle": angle, "rescale": False}
+        return e
+    reach = (8, 17, 8)
+    return arm_base() + arm_swivel() + [
+        el((6.5, 11, 6.75), (9.5, 18, 9.25), "stone"),
+        tilt(el((7, 17, 7.25), (9, 25, 8.75), "trim"), reach, 45),
+        tilt(el((6, 25, 6), (10, 27, 10), {"*": "stone", "up": "trim"}), reach, 45),
+        tilt(el((6, 27, 7.25), (7.25, 30, 8.75), "claw"), reach, 45),
+        tilt(el((8.75, 27, 7.25), (10, 30, 8.75), "claw"), reach, 45),
+    ]
+
+
+ARM_DISPLAY = {
+    "gui": {"rotation": [30, 225, 0], "translation": [0, -3, 0], "scale": [0.42, 0.42, 0.42]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.2, 0.2, 0.2]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0, -2, 0], "scale": [0.4, 0.4, 0.4]},
+    "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 1.5, 0], "scale": [0.25, 0.25, 0.25]},
+    "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, -2, 0], "scale": [0.3, 0.3, 0.3]},
+    "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, -2, 0], "scale": [0.3, 0.3, 0.3]},
+}
+
+# Item Vault: one model per combination of neighbouring vault blocks (bit
+# order matches ItemVault.MASK_ORDER). Faces against a neighbour aren't drawn,
+# and the brass frame runs only along outside edges, so joined blocks read as
+# one big vault.
+VAULT_FACES = ("up", "down", "north", "south", "west", "east")
+VAULT_TEX = {"side": f"{NS}:block/vault_side", "frame": f"{NS}:block/vault_frame",
+             "particle": f"{NS}:block/vault_side"}
+
+
+def vault_elements(mask):
+    near = {f for i, f in enumerate(VAULT_FACES) if mask & (1 << i)}
+    open_faces = [f for f in FACES if f not in near]
+    els = []
+    if open_faces:
+        els.append(el((0, 0, 0), (16, 16, 16), "side", faces=open_faces, uv_full=True))
+
+    def span(face, o):
+        # The bar's extent across the edge on the side of ``face``.
+        return {"up": (14, 16 + o), "down": (-o, 2), "north": (-o, 2), "south": (14, 16 + o),
+                "west": (-o, 2), "east": (14, 16 + o)}[face]
+
+    # Bars a little proud of the faces, each direction by a different amount
+    # so no two faces ever lie in the same plane.
+    for a in ("up", "down"):
+        for b in ("north", "south"):
+            if a in near or b in near:
+                continue
+            (y0, y1), (z0, z1) = span(a, 0.2), span(b, 0.2)
+            els.append(el((0, y0, z0), (16, y1, z1), "frame"))
+        for b in ("west", "east"):
+            if a in near or b in near:
+                continue
+            (y0, y1), (x0, x1) = span(a, 0.3), span(b, 0.3)
+            els.append(el((x0, y0, 0), (x1, y1, 16), "frame"))
+    for a in ("north", "south"):
+        for b in ("west", "east"):
+            if a in near or b in near:
+                continue
+            (z0, z1), (x0, x1) = span(a, 0.4), span(b, 0.4)
+            els.append(el((x0, 0, z0), (x1, 16, z1), "frame"))
+    return els
+
+
 MIXER_TEX = {"casing": CASING, "top": SPRUCE_LOG_TOP, "trim": COPPER, "whisk": IRON, "collar": ANDESITE,
              "rod": AXLE, "particle": CASING}
 
@@ -742,6 +854,47 @@ def casing_texture():
             px[x, y] = c
     for (x, y) in ((1, 1), (14, 1), (1, 14), (14, 14)):
         px[x, y] = (200, 200, 196, 255)
+    return img
+
+
+def vault_side_texture():
+    """Dark steel plate: a seam along the top and left (so joined blocks show
+    a grid of panels) and a rivet in each corner."""
+    rng = random.Random(41)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            c = jitter(rng, (66, 70, 78), 4)
+            if y % 2 == 0:
+                c = tuple(min(255, v + 3) for v in c[:3]) + (255,)
+            if x == 0 or y == 0:
+                c = jitter(rng, (42, 44, 50), 3)
+            elif x == 1 or y == 1:
+                c = jitter(rng, (84, 88, 96), 3)
+            px[x, y] = c
+    for (x, y) in ((3, 3), (12, 3), (3, 12), (12, 12)):
+        px[x, y] = (150, 156, 164, 255)
+        px[x + 1, y + 1] = (40, 42, 48, 255)
+    return img
+
+
+def vault_frame_texture():
+    """Brass trim: lit along the top, shaded along the bottom, rivets every 4 pixels."""
+    rng = random.Random(42)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            c = jitter(rng, (198, 152, 62), 6)
+            if y < 3:
+                c = jitter(rng, (232, 192, 96), 5)
+            elif y > 12:
+                c = jitter(rng, (148, 106, 40), 5)
+            px[x, y] = c
+    for x in range(2, 16, 4):
+        px[x, 7] = (250, 222, 140, 255)
+        px[x, 8] = (120, 84, 30, 255)
     return img
 
 
@@ -1215,6 +1368,8 @@ def main():
     save(rope_coil_texture(), "block/rope_coil.png")
     save(pulley_slot_texture(), "block/pulley_slot.png")
     save(gantry_rack_texture(), "block/gantry_rack.png")
+    save(vault_side_texture(), "block/vault_side.png")
+    save(vault_frame_texture(), "block/vault_frame.png")
 
     # Half-height machines stand on a petrified oak slab, a block that never
     # generates; draw its bottom half as nothing so only our model shows.
@@ -1296,6 +1451,17 @@ def main():
             block_model(f"{name}_{part}", model(tex, els))
             combined += els
         block_model(name, model(tex, combined, big=big))
+
+    for part, els in (("base", arm_base()), ("swivel", arm_swivel()), ("lower", arm_lower()),
+                      ("upper", arm_upper()), ("head", arm_head())):
+        block_model(f"mechanical_arm_{part}", model(ARM_TEX, els))
+    icon = model(ARM_TEX, arm_icon())
+    icon["display"] = ARM_DISPLAY
+    block_model("mechanical_arm", icon)
+
+    for mask in range(64):
+        block_model(f"item_vault_{mask}", model(VAULT_TEX, vault_elements(mask)))
+    block_model("item_vault", model(VAULT_TEX, vault_elements(0)))
 
     block_model("deployer_body_punch", model({**DEPLOYER_TEX, "band": "minecraft:block/redstone_block"}, deployer_body()))
 

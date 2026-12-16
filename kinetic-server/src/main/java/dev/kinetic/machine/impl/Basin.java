@@ -123,6 +123,13 @@ public class Basin extends Machine implements ItemAcceptor, ItemSource {
     }
 
     @Override
+    public int room(ItemStack stack) {
+        int space = (SLOTS - inputs.size()) * stack.getMaxStackSize();
+        for (ItemStack o : inputs) if (o.isSimilar(stack)) space += Math.max(0, o.getMaxStackSize() - o.getAmount());
+        return Math.min(space, stack.getAmount());
+    }
+
+    @Override
     public ItemStack accept(ItemStack stack) {
         ItemStack left = add(inputs, stack.clone());
         if (left == null || left.getAmount() != stack.getAmount()) changed();

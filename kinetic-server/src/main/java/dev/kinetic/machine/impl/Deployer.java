@@ -107,6 +107,11 @@ public class Deployer extends Machine implements ItemAcceptor, ItemSource {
     // ---------------------------------------------------------------- items
 
     @Override
+    public int room(ItemStack stack) {
+        return ItemAcceptor.roomIn(held, stack);
+    }
+
+    @Override
     public ItemStack accept(ItemStack stack) {
         int take;
         if (held == null) take = Math.min(stack.getMaxStackSize(), stack.getAmount());

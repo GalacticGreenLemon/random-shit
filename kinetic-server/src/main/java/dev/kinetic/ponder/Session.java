@@ -504,6 +504,33 @@ public final class Session {
             for (int i = 1; i <= 2; i++) Session.push(ds.get(i), transformation(i, angle), ticks);
         }
 
+        private Vector3f armAt;
+        private Vector3f armFrom;
+        private Vector3f armGoal;
+        private int armT;
+        private int armLen;
+
+        /** Swings a mechanical arm's claw to a point on the stage, over {@code ticks}. */
+        void armTo(Vector3f point, int ticks) {
+            if (!(model instanceof dev.kinetic.machine.impl.MechanicalArm)) return;
+            if (armAt == null) armAt = dev.kinetic.machine.impl.MechanicalArm.restPoint();
+            armFrom = new Vector3f(armAt);
+            armGoal = new Vector3f(point).sub(cell).sub(0.5f, 0.5f, 0.5f);
+            armT = 0;
+            armLen = Math.max(2, ticks);
+        }
+
+        private void armTick() {
+            if (armGoal == null || armT++ % 2 != 0) return;
+            double p = Math.min(1, (armT + 1.0) / armLen);
+            dev.kinetic.machine.impl.MechanicalArm.swing(parts, armFrom, armGoal, p, 2);
+            for (int i = 1; i < ds.size(); i++) Session.push(ds.get(i), transformation(i, angle), 2);
+            if (p >= 1) {
+                armAt = armGoal;
+                armGoal = null;
+            }
+        }
+
         void movePart(int part, Vector3f by, int ticks) {
             if (part >= parts.size()) return;
             extra.get(part).set(by);
@@ -512,6 +539,7 @@ public final class Session {
 
         @Override
         void tick() {
+            armTick();
             double perTick = rpm * Network.DEGREES_PER_TICK_PER_RPM;
             if (perTick == 0 || group != null && group.rpm != 0) return;
             angle = (angle + perTick) % 360000;

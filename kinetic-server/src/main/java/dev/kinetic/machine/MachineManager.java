@@ -161,6 +161,14 @@ public final class MachineManager {
         m.spawnVisuals();
         markAround(m.pos);
         markChunkDirty(m.pos);
+        neighborsChanged(m.pos);
+    }
+
+    private void neighborsChanged(Pos p) {
+        for (BlockFace f : Orient.SIX) {
+            Machine n = machines.get(p.rel(f));
+            if (n != null) n.onNeighborChanged();
+        }
     }
 
     /** Forgets a machine and removes its visuals. Does not touch the block. */
@@ -177,6 +185,8 @@ public final class MachineManager {
         dirty.remove(m);
         m.despawnVisuals();
         m.network = null;
+        m.onUnregistered();
+        neighborsChanged(m.pos);
     }
 
     /** Places a new machine at {@code block}, oriented from how the player clicked. */
@@ -548,6 +558,7 @@ public final class MachineManager {
                 m.registered = true;
                 m.spawnVisuals();
                 markAround(pos);
+                neighborsChanged(pos);
             } catch (RuntimeException e) {
                 plugin.getLogger().log(Level.WARNING, "Skipping a broken machine entry in chunk "
                         + chunk.getX() + "," + chunk.getZ(), e);

@@ -1,0 +1,150 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "casing": "kinetic:block/casing",
+    "stone": "minecraft:block/polished_andesite",
+    "trim": "minecraft:block/copper_block",
+    "axle": "kinetic:block/axle",
+    "claw": "minecraft:block/iron_block",
+    "top": "minecraft:block/smooth_stone",
+    "particle": "minecraft:block/polished_andesite"
+  },
+  "elements": [
+    {
+      "from": [
+        6.25,
+        6.5,
+        6.5
+      ],
+      "to": [
+        9.75,
+        9.5,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6.25,
+            6.5,
+            9.75,
+            9.5
+          ],
+          "texture": "#trim"
+        },
+        "south": {
+          "uv": [
+            6.25,
+            6.5,
+            9.75,
+            9.5
+          ],
+          "texture": "#trim"
+        },
+        "east": {
+          "uv": [
+            6.5,
+            6.5,
+            9.5,
+            9.5
+          ],
+          "texture": "#trim"
+        },
+        "west": {
+          "uv": [
+            6.5,
+            6.5,
+            9.5,
+            9.5
+          ],
+          "texture": "#trim"
+        },
+        "up": {
+          "uv": [
+            6.25,
+            6.5,
+            9.75,
+            9.5
+          ],
+          "texture": "#trim"
+        },
+        "down": {
+          "uv": [
+            6.25,
+            6.5,
+            9.75,
+            9.5
+          ],
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        8,
+        6.75
+      ],
+      "to": [
+        9.5,
+        26,
+        9.25
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6.5,
+            0.0,
+            9.5,
+            16.0
+          ],
+          "texture": "#stone"
+        },
+        "south": {
+          "uv": [
+            6.5,
+            0.0,
+            9.5,
+            16.0
+          ],
+          "texture": "#stone"
+        },
+        "east": {
+          "uv": [
+            6.75,
+            0.0,
+            9.25,
+            16.0
+          ],
+          "texture": "#stone"
+        },
+        "west": {
+          "uv": [
+            6.75,
+            0.0,
+            9.25,
+            16.0
+          ],
+          "texture": "#stone"
+        },
+        "up": {
+          "uv": [
+            6.5,
+            6.75,
+            9.5,
+            9.25
+          ],
+          "texture": "#stone"
+        },
+        "down": {
+          "uv": [
+            6.5,
+            6.75,
+            9.5,
+            9.25
+          ],
+          "texture": "#stone"
+        }
+      }
+    }
+  ]
+}

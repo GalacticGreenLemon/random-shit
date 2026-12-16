@@ -214,11 +214,24 @@ public final class Scene {
     }
 
     Scene glow(boolean on, String... ids) {
+        return glow(on ? Color.fromRGB(0xFFD34E) : null, ids);
+    }
+
+    /** Outlines things in a colour, or clears the outline when {@code color} is null. */
+    Scene glow(Color color, String... ids) {
         return step(s -> {
             for (String id : ids) {
                 Session.Thing t = s.get(id);
-                if (t != null) t.glow(on ? Color.fromRGB(0xFFD34E) : null);
+                if (t != null) t.glow(color);
             }
+            return 0;
+        });
+    }
+
+    /** Swings a mechanical arm's claw to a point (doesn't wait). */
+    Scene arm(String id, float x, float y, float z, int ticks) {
+        return step(s -> {
+            if (s.get(id) instanceof Session.MachineThing m) m.armTo(v(x, y, z), ticks);
             return 0;
         });
     }

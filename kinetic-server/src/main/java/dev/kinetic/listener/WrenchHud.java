@@ -24,6 +24,7 @@ public final class WrenchHud {
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (!KItem.WRENCH.matches(p.getInventory().getItemInMainHand())
                     && !KItem.WRENCH.matches(p.getInventory().getItemInOffHand())) continue;
+            if (ArmListener.recentlySaid(p)) continue;
             Block b = p.getTargetBlockExact(6, FluidCollisionMode.NEVER);
             if (b == null) continue;
             Machine m = manager.at(b);

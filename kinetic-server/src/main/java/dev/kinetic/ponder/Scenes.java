@@ -3,6 +3,7 @@ package dev.kinetic.ponder;
 import dev.kinetic.item.Guide;
 import dev.kinetic.item.KItem;
 import dev.kinetic.machine.MachineType;
+import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -43,6 +44,8 @@ final class Scenes {
             case DRILL -> Scenes::drill;
             case CONVEYOR -> Scenes::belt;
             case FUNNEL -> Scenes::funnel;
+            case MECHANICAL_ARM -> Scenes::arm;
+            case ITEM_VAULT -> Scenes::vault;
             case CART_ASSEMBLER -> Scenes::cart;
             case HARVESTER -> Scenes::harvester;
             case MECHANICAL_PISTON, PISTON_POLE, SUPER_GLUE -> Scenes::piston;
@@ -435,6 +438,53 @@ final class Scenes {
                 .remove("a", "b").sound(Sound.ENTITY_ITEM_PICKUP, 1f)
                 .say("Now it pulls items lying in front into what's behind. Redstone pauses it.", 2.5f, 0.7f, 1.5f, 70)
                 .idle(20);
+    }
+
+    private static final Color INPUT = Color.fromRGB(0x58A6FF);
+    private static final Color OUTPUT = Color.fromRGB(0xFFA23A);
+
+    private static Scene arm() {
+        return new Scene("Mechanical Arm", 5, 3).floor()
+                .block("s1", Material.POLISHED_ANDESITE, 0, 0, 1).block("s2", Material.POLISHED_ANDESITE, 4, 0, 1)
+                .place("depot", DEPOT, 0, 1, 1, UP).shows("depot", 1, Material.IRON_INGOT)
+                .block("chest", "chest[facing=south]", 4, 1, 1)
+                .place("shaft", SHAFT, 2, 0, 1, UP, 24)
+                .place("arm", MECHANICAL_ARM, 2, 1, 1, UP).idle(6)
+                .say("A Mechanical Arm carries items from block to block. Power it from below.", 2.5f, 2.3f, 1.5f, 70)
+                .glow(INPUT, "depot")
+                .say("Holding the arm, right-click a block once to make it an input (blue).", 0.5f, 2.1f, 1.5f, 60)
+                .glow(OUTPUT, "chest")
+                .say("Right-click again for an output (orange). Then sneak and place the arm.", 4.5f, 2.1f, 1.5f, 60)
+                .glow((Color) null, "depot", "chest").unsay()
+                .arm("arm", 0.5f, 1.85f, 1.5f, 16).idle(24)
+                .shows("depot", 1, (Material) null).shows("arm", 5, Material.IRON_INGOT).sound(Sound.ENTITY_ITEM_PICKUP, 1.2f).idle(6)
+                .arm("arm", 4.5f, 2f, 1.5f, 20).idle(28)
+                .shows("arm", 5, (Material) null).sound(Sound.BLOCK_CHEST_CLOSE, 1.4f)
+                .shows("depot", 1, Material.GOLD_INGOT)
+                .say("It takes from its inputs in turn and only picks up what an output has room for.", 2.5f, 2.3f, 1.5f, 10)
+                .arm("arm", 0.5f, 1.85f, 1.5f, 16).idle(24)
+                .shows("depot", 1, (Material) null).shows("arm", 5, Material.GOLD_INGOT).sound(Sound.ENTITY_ITEM_PICKUP, 1.2f).idle(6)
+                .arm("arm", 4.5f, 2f, 1.5f, 20).idle(28)
+                .shows("arm", 5, (Material) null).sound(Sound.BLOCK_CHEST_CLOSE, 1.4f).idle(20)
+                .say("Reach: 5 blocks, up to 16 targets. Faster rotation means faster swings.", 2.5f, 2.3f, 1.5f, 60)
+                .glow(INPUT, "depot").glow(OUTPUT, "chest")
+                .say("Right-click it with a wrench to change its targets, or with an empty hand to see them.", 2.5f, 2.3f, 1.5f, 70)
+                .glow((Color) null, "depot", "chest").idle(20);
+    }
+
+    private static Scene vault() {
+        return new Scene("Item Vault", 5, 3).floor()
+                .place("v1", ITEM_VAULT, 1, 0, 1, UP)
+                .say("An Item Vault holds 27 stacks.", 1.5f, 1.3f, 1.5f, 50)
+                .place("v2", ITEM_VAULT, 2, 0, 1, UP).model("v1", 0, "item_vault_32").model("v2", 0, "item_vault_16").idle(10)
+                .place("v3", ITEM_VAULT, 3, 0, 1, UP).model("v2", 0, "item_vault_48").model("v3", 0, "item_vault_16").idle(10)
+                .say("Vaults side by side join into one store, up to 64 blocks.", 2.5f, 1.3f, 1.5f, 60)
+                .place("funnel", FUNNEL, 4, 0, 1, EAST)
+                .item("a", Material.COPPER_INGOT, 4.5f, 0.4f, 1.5f).move("a", 5.3f, 0f, 1.5f, 8).idle(14)
+                .say("Funnels, belts, arms and hoppers put items in and take them out.", 4.5f, 0.8f, 1.5f, 60)
+                .glow(true, "v1", "v2", "v3")
+                .say("Right-click to look inside. The arrows in the menu turn the pages.", 2.5f, 1.3f, 1.5f, 60)
+                .glow(false, "v1", "v2", "v3").idle(20);
     }
 
     // ----------------------------------------------------------- contraptions

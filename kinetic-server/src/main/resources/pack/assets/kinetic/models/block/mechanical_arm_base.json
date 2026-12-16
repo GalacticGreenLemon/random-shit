@@ -1,0 +1,150 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "casing": "kinetic:block/casing",
+    "stone": "minecraft:block/polished_andesite",
+    "trim": "minecraft:block/copper_block",
+    "axle": "kinetic:block/axle",
+    "claw": "minecraft:block/iron_block",
+    "top": "minecraft:block/smooth_stone",
+    "particle": "minecraft:block/polished_andesite"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        3,
+        15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1.0,
+            6.5,
+            15.0,
+            9.5
+          ],
+          "texture": "#stone"
+        },
+        "south": {
+          "uv": [
+            1.0,
+            6.5,
+            15.0,
+            9.5
+          ],
+          "texture": "#stone"
+        },
+        "east": {
+          "uv": [
+            1.0,
+            6.5,
+            15.0,
+            9.5
+          ],
+          "texture": "#stone"
+        },
+        "west": {
+          "uv": [
+            1.0,
+            6.5,
+            15.0,
+            9.5
+          ],
+          "texture": "#stone"
+        },
+        "up": {
+          "uv": [
+            1.0,
+            1.0,
+            15.0,
+            15.0
+          ],
+          "texture": "#top"
+        },
+        "down": {
+          "uv": [
+            1.0,
+            1.0,
+            15.0,
+            15.0
+          ],
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        3,
+        3
+      ],
+      "to": [
+        13,
+        4,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3.0,
+            7.5,
+            13.0,
+            8.5
+          ],
+          "texture": "#trim"
+        },
+        "south": {
+          "uv": [
+            3.0,
+            7.5,
+            13.0,
+            8.5
+          ],
+          "texture": "#trim"
+        },
+        "east": {
+          "uv": [
+            3.0,
+            7.5,
+            13.0,
+            8.5
+          ],
+          "texture": "#trim"
+        },
+        "west": {
+          "uv": [
+            3.0,
+            7.5,
+            13.0,
+            8.5
+          ],
+          "texture": "#trim"
+        },
+        "up": {
+          "uv": [
+            3.0,
+            3.0,
+            13.0,
+            13.0
+          ],
+          "texture": "#trim"
+        },
+        "down": {
+          "uv": [
+            3.0,
+            3.0,
+            13.0,
+            13.0
+          ],
+          "texture": "#trim"
+        }
+      }
+    }
+  ]
+}

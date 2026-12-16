@@ -229,6 +229,32 @@ Pistons and pulleys remember how far out they are through restarts, and anything
 when the server stops is put down first. While a build is moving its blocks have no
 collision, so riders are held up by the plugin rather than standing on real blocks.
 
+## Mechanical arms and item vaults
+
+A **Mechanical Arm** carries items from block to block, so a factory doesn't need long funnel
+chains.
+
+1. Hold the arm and right-click the blocks it should use. Once makes a block an **input**
+   (outlined blue), again makes it an **output** (orange), and again clears it. It works with
+   chests, barrels, furnaces (fuel and ingredients go in the right slots, results come out of
+   the result slot), hoppers, shulker boxes, depots, belts, basins, mills, saws, deployers and
+   item vaults. Up to 16 blocks.
+2. Sneak and place the arm within 5 blocks of them. Its action bar says how many it linked.
+3. Power it from below. It swings faster the faster it turns (about one swing a second at
+   32 RPM), at 2 SU/RPM.
+
+It takes from its inputs in turn and only picks up what an output has room for, putting it
+into the outputs in turn. Right-click a placed arm with a **wrench** to change its targets
+(right-click the arm again when you're done), or with an empty hand to see them for a few
+seconds. A target that's broken stays on the list, so a block put back in the same spot is
+used again.
+
+An **Item Vault** holds 27 stacks. Vaults placed next to each other (in any direction) join
+into one store of up to 64 blocks, and their frames merge into one big box. Funnels, belts,
+arms and hoppers put items in and take them out (a hopper below pulls items out, a hopper
+pointing into it feeds it). Right-click a vault to look inside: each block is a page, and
+the arrows at the bottom turn the pages. Breaking a block drops what's in it.
+
 ## Items
 
 | Item | What it does |
@@ -260,6 +286,8 @@ collision, so riders are held up by the plugin rather than standing on real bloc
 | Mechanical Mixer | Sits on top of a basin and stirs its contents into anything a **shapeless** crafting recipe makes from them: dyes (red + yellow → orange), concrete powder, books, fire charges, stews, mossy cobblestone, even shapeless machine recipes. It also makes two things crafting can't: 4 dirt + a water bucket → 4 mud, and 2 sand + 2 gravel + a water bucket → 4 clay balls (the bucket comes back empty). One batch at a time, longer for recipes with more ingredients (about 4 s for concrete powder at 32 RPM). Power from above or from meshing cogwheels. 4 SU/RPM. |
 | Deployer | An arm that uses the item it holds the way a player's hand would, on the block in front of it (or, if that space is empty, on the block beyond it, so it can work on the ground from two blocks up). Right-click it with an item to load it (a different item swaps); an empty hand takes the item back. Funnels and belts can refill it. **Use mode** places blocks, plants seeds and saplings, bone-meals crops, tills dirt with a hoe, makes paths with a shovel, strips logs with an axe, fills and empties buckets, lights things with flint and steel, shears sheep, milks cows and goats, and feeds animals. Facing a **depot**, it strips logs with an axe or waxes copper with honeycomb, one item per reach. **Punch mode** (sneak + right-click with an empty hand; the band turns red) mines what's in front at the speed of a player with the same tool, and hits mobs with it (never players). Tools wear out and Unbreaking counts. Filled buckets and milk wait inside for a funnel or a hand. 4 SU/RPM. |
 | Funnel | Needs no power. Place it against a chest, furnace, depot, basin or machine: it takes items out and puts them in front of it (into a chest or machine, onto a belt, or onto the ground). Right-click with an empty hand to flip it: it then pulls items lying in front of it into what's behind. Redstone pauses it. |
+| Mechanical Arm | Carries items from the blocks marked as its inputs to those marked as its outputs, within 5 blocks. Powered from below. 2 SU/RPM. See [Mechanical arms and item vaults](#mechanical-arms-and-item-vaults). |
+| Item Vault | Needs no power. Holds 27 stacks; vaults side by side join into one store of up to 64 blocks. Funnels, belts, arms and hoppers use it. Right-click to look inside. |
 | Cart Assembler | Needs no rotation. Goes under a rail. Powered by redstone, it loads the build above the rail onto the next minecart; unpowered, it stops a loaded cart and unloads it. See [Minecart contraptions](#minecart-contraptions). |
 | Mechanical Piston | Pushes the build on its front out and pulls it back, a block of reach per Extension Pole behind it. 2 SU/RPM while moving, plus 1 per 16 blocks. See [Pistons, pulleys and gantries](#pistons-pulleys-and-gantries). |
 | Piston Extension Pole | Lined up behind a Mechanical Piston, each one is a block of reach (up to 32). |
@@ -299,6 +327,8 @@ All recipes are in the recipe book (players learn them on join).
 | Mechanical Saw | iron sheets top, left and right; shaft centre; casing bottom |
 | Mechanical Harvester | three iron sheets on top; iron sheet / machine casing / iron sheet below |
 | 2× Funnel | iron sheet above dried kelp |
+| Mechanical Arm | iron nugget, copper sheet, iron nugget on top; shaft centre; machine casing bottom |
+| Item Vault | iron sheet / barrel / iron sheet, stacked vertically |
 | Cart Assembler | rail / machine casing / redstone, stacked vertically |
 | Mechanical Piston | piston / machine casing / shaft, stacked vertically |
 | 4× Piston Extension Pole | iron ingot / planks / iron ingot, stacked vertically |
@@ -433,9 +463,23 @@ With a vanilla 26.4 client joining that server:
   all four planks down and back up, then sneak-clicking to unglue and only the plank under
   the pulley moving
 - the piston, pulley and gantry ponder scenes
+- item vaults from the client: five blocks joined in an L and a stack with one frame round the
+  outside, the menu's page arrows and its "block 4 of 5" readout, a hopper below pulling
+  items out, a hopper pointing in feeding diamonds, a funnel taking items out, its contents
+  surviving a restart, and breaking it in survival dropping everything inside
+- a mechanical arm from the client: marking a chest as input and a depot and vault as
+  outputs, sneak-placing it on a motor (it reported the 3 targets), moving 16 iron
+  ingots to the depot and the cobblestone to the vault, unmarking the depot with a wrench,
+  keeping its targets through a restart, and going back to work when a broken output vault
+  was replaced
+- the arm and vault ponder scenes
 
 ## Changelog
 
+- **0.15.0**: **Mechanical Arm** moves items between up to 16 marked blocks, with a jointed
+  arm that reaches for each one. **Item Vault** is storage that joins into one big store.
+  Guide entries and ponder scenes for both. The wrench readout now waits a moment so it
+  doesn't hide other action-bar messages.
 - **0.14.0**: **Mechanical Piston** (with **Extension Poles**), **Rope Pulley** and
   **Gantry Shaft / Carriage** move builds in straight lines, with riders. **Super Glue**
   sticks blocks together for them. Guide entries and ponder scenes for all of them.
@@ -497,6 +541,6 @@ With a vanilla 26.4 client joining that server:
 
 ## Ideas for next
 
-Mechanical arm, belts that span multiple blocks, item vault, steam engine, ploughs and
-deployers on carts, chassis blocks for pistons, and ponder captions that stay readable from
+Belts that span multiple blocks, steam engine, ploughs and deployers on carts, filters for
+the arm (only move certain items), chassis blocks for pistons, and ponder captions that stay readable from
 any angle.

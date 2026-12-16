@@ -1,0 +1,110 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "side": "kinetic:block/vault_side",
+    "frame": "kinetic:block/vault_frame",
+    "particle": "kinetic:block/vault_side"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#side"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        14,
+        14,
+        0
+      ],
+      "to": [
+        16.3,
+        16.3,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6.85,
+            6.85,
+            9.15,
+            9.15
+          ],
+          "texture": "#frame"
+        },
+        "south": {
+          "uv": [
+            6.85,
+            6.85,
+            9.15,
+            9.15
+          ],
+          "texture": "#frame"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            6.85,
+            16.0,
+            9.15
+          ],
+          "texture": "#frame"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            6.85,
+            16.0,
+            9.15
+          ],
+          "texture": "#frame"
+        },
+        "up": {
+          "uv": [
+            6.85,
+            0.0,
+            9.15,
+            16.0
+          ],
+          "texture": "#frame"
+        },
+        "down": {
+          "uv": [
+            6.85,
+            0.0,
+            9.15,
+            16.0
+          ],
+          "texture": "#frame"
+        }
+      }
+    }
+  ]
+}

@@ -110,7 +110,7 @@ public final class GlueListener implements Listener {
     }
 
     /** Draws the twelve edges of a box, for one player only; forced so "Minimal" particles still shows it. */
-    private static void outline(Player p, double x1, double y1, double z1, double x2, double y2, double z2,
+    static void outline(Player p, double x1, double y1, double z1, double x2, double y2, double z2,
                                 Particle.DustOptions dust) {
         double[][] corners = {{x1, y1, z1}, {x2, y1, z1}, {x1, y2, z1}, {x1, y1, z2}, {x2, y2, z1}, {x2, y1, z2},
                 {x1, y2, z2}, {x2, y2, z2}};

@@ -296,6 +296,14 @@ public abstract class Machine {
     public void onRemoved() {
     }
 
+    /** Called whenever the machine is forgotten: removed, or its chunk unloaded (close menus here). */
+    public void onUnregistered() {
+    }
+
+    /** A machine appeared or went away on one of its six sides (vaults join up with their neighbours). */
+    public void onNeighborChanged() {
+    }
+
     public void save(PersistentDataContainer data) {
     }
 
