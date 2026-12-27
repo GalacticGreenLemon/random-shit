@@ -49,6 +49,7 @@ final class Scenes {
             case CART_ASSEMBLER -> Scenes::cart;
             case HARVESTER -> Scenes::harvester;
             case MECHANICAL_PISTON, PISTON_POLE, SUPER_GLUE -> Scenes::piston;
+            case CHASSIS -> Scenes::chassis;
             case ROPE_PULLEY -> Scenes::pulley;
             case GANTRY_SHAFT, GANTRY_CARRIAGE -> Scenes::gantry;
             default -> null;
@@ -551,6 +552,27 @@ final class Scenes {
                 .spin(-32, "crank", "piston").slide("push", -2, 0, 0, 32).extend("piston", 0, 32).idle(34)
                 .spin(0, "crank", "piston")
                 .say("Turn it the other way to pull it all back. Players on top ride along.", 3.5f, 2f, 1.5f, 60)
+                .idle(20);
+    }
+
+    private static Scene chassis() {
+        return new Scene("Chassis", 7, 3).floor()
+                .place("pole0", PISTON_POLE, 0, 1, 1, EAST).place("pole1", PISTON_POLE, 1, 1, 1, EAST)
+                .place("piston", MECHANICAL_PISTON, 2, 1, 1, EAST)
+                .place("crank", HAND_CRANK, 2, 1, 0, NORTH)
+                .place("frame", CHASSIS, 3, 1, 1, UP)
+                .say("A Chassis is a frame for things that move. Its green sides are sticky.", 3.5f, 2f, 1.5f, 60)
+                .block("a", Material.OAK_PLANKS, 3, 2, 1)
+                .block("b", Material.OAK_PLANKS, 3, 1, 0).block("c", Material.OAK_PLANKS, 4, 1, 1)
+                .say("Blocks touching a sticky side move with it: no glue needed.", 3.5f, 3f, 1.5f, 60)
+                .group("door", v(0, 0, 0), v(0, 1, 0), "frame", "a", "b", "c")
+                .spin(32, "crank", "piston").slide("door", 2, 0, 0, 32).extend("piston", 2, 32).idle(34)
+                .spin(0, "crank", "piston")
+                .say("Click a side with an empty hand to switch it. Sneak to switch the side opposite.", 5.5f, 3f, 1.5f, 70)
+                .say("The wrench sets its reach: up to 8 blocks in a row on every sticky side.", 5.5f, 3f, 1.5f, 70)
+                .spin(-32, "crank", "piston").slide("door", -2, 0, 0, 32).extend("piston", 0, 32).idle(34)
+                .spin(0, "crank", "piston")
+                .say("Switch off sides against a wall or floor that should stay. The bottom starts off.", 3.5f, 3f, 1.5f, 70)
                 .idle(20);
     }
 

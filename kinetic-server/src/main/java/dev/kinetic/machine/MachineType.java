@@ -4,6 +4,7 @@ import dev.kinetic.item.KItem;
 import dev.kinetic.machine.impl.Basin;
 import dev.kinetic.machine.impl.ItemVault;
 import dev.kinetic.machine.impl.MechanicalArm;
+import dev.kinetic.machine.impl.Chassis;
 import dev.kinetic.machine.impl.Clutch;
 import dev.kinetic.machine.impl.CartAssembler;
 import dev.kinetic.machine.impl.Conveyor;
@@ -78,7 +79,8 @@ public enum MachineType {
     PISTON_POLE(KItem.PISTON_POLE, OrientKind.AXIS, Material.IRON_BLOCK, 6, PistonPole::new),
     ROPE_PULLEY(KItem.ROPE_PULLEY, OrientKind.AXIS_HORIZONTAL, Material.SPRUCE_PLANKS, 16, RopePulley::new),
     GANTRY_SHAFT(KItem.GANTRY_SHAFT, OrientKind.AXIS, Material.ANDESITE, 10, GantryShaft::new),
-    GANTRY_CARRIAGE(KItem.GANTRY_CARRIAGE, OrientKind.FACING, Material.ANDESITE, 12, GantryCarriage::new);
+    GANTRY_CARRIAGE(KItem.GANTRY_CARRIAGE, OrientKind.FACING, Material.ANDESITE, 12, GantryCarriage::new),
+    CHASSIS(KItem.CHASSIS, OrientKind.NONE, Material.SPRUCE_PLANKS, 10, Chassis::new);
 
     /** The invisible block that gives a machine its collision. */
     public enum Shape {

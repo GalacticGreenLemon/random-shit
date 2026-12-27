@@ -214,6 +214,13 @@ What comes along works like Create's rules, not the bearing's "everything connec
 - **slime and honey blocks** stick to every block around them, except further out in front
   (so a lift's slime doesn't pick up the floor when it lands);
 - torches, lanterns, rails, carpets, signs and the like come with the block they're on;
+- a **Chassis** takes along the blocks on its sticky (green) sides, and chassis next to each
+  other always hold together. Click a side with an empty hand to switch it on or off; sneak to
+  switch the side opposite (for one that's covered). Each right-click with the wrench makes
+  every sticky side take one more block in a row, up to 8, so one column of chassis can hold a
+  door 17 blocks wide. A new chassis copies the settings of one it's placed beside. The
+  bottom starts out off so a door doesn't take the floor; switch off any other side that
+  touches a wall or door frame that should stay put;
 - **Super Glue** sticks anything else together: right-click one corner, then the opposite
   one, and every block in that box is glued (up to 24 blocks a side). Sneak + right-click a
   glued block to unglue it. While you hold the glue you see outlines of the glue nearby, and
@@ -316,6 +323,7 @@ the arrows at the bottom turn the pages. Breaking a block drops what's in it.
 | Rope Pulley | Lowers the build hanging below it on a rope and winds it back up (up to 192 blocks). Riders come along: a lift. |
 | Gantry Shaft | A shaft with a rack: the track for a Gantry Carriage. Passes rotation on like a shaft. |
 | Gantry Carriage | Goes on the side of a gantry shaft and carries the build on its front along the track while the shaft turns. |
+| Chassis | A frame for doors, lifts and moving rooms: pistons, pulleys and gantries take along up to 8 blocks in a row on each sticky side. Empty hand: switch a side (sneak: the opposite one). Wrench: reach. Rides on bearings and carts too. See [Pistons, pulleys and gantries](#pistons-pulleys-and-gantries). |
 | Super Glue | Glues every block in a box together so pistons, pulleys and gantries move them as one. Sneak + right-click to unglue. |
 | Wrench | Right-click: rotate a machine. Sneak + right-click: pick it up. |
 | Machine Casing, Iron/Copper/Gold Sheet | Crafting materials. |
@@ -357,6 +365,7 @@ All recipes are in the recipe book (players learn them on join).
 | Rope Pulley | machine casing / wool / iron sheet, stacked vertically |
 | 4× Gantry Shaft | iron sheet / shaft / iron sheet, stacked vertically |
 | Gantry Carriage | wooden slab / machine casing / cogwheel, stacked vertically |
+| 4× Chassis | log / machine casing / log, stacked vertically |
 | Super Glue | 2 slime balls + iron sheet (shapeless) |
 | 4× Conveyor Belt | 3 dried kelp on top, shaft / casing / shaft below |
 | Depot | machine casing + smooth stone slab (shapeless) |
@@ -503,9 +512,19 @@ With a vanilla 26.4 client joining that server:
   6 belts plus the riding items dropped
 - belt arrows on both slopes pointing the way things move, matching the level belts feeding them
 - the new belt ponder scene
+- chassis from the client: setting the reach with the wrench, switching a side and (sneaking)
+  the opposite side with an empty hand, and a new chassis copying its neighbour; a piston
+  sliding a 5-wide door held by one column of chassis out and back, leaving the floor, a block
+  past the reach and a block on a switched-off side behind; a pulley platform and a gantry
+  build held by a chassis; sticky sides turning with a bearing's build; the server killed
+  while the door was moving, which then finished its move with every setting kept; the recipe
+  (in a crafter) and the ponder scene
 
 ## Changelog
 
+- **0.17.0**: **Chassis**: a frame block for pistons, pulleys and gantries. Its sticky sides
+  take along up to 8 blocks in a row, so doors, lifts and moving rooms need no glue. Switch
+  sides with an empty hand, set the reach with the wrench. Guide entry and ponder scene.
 - **0.16.0**: **Belts between shafts**: right-click two shafts with Conveyor Belts to connect
   a belt up to 20 blocks long, level or at 45°, with pulleys where the shafts were. Breaking
   any part takes it all down and gives the belts back. New belt ponder scene and guide entry.
@@ -576,5 +595,5 @@ With a vanilla 26.4 client joining that server:
 ## Ideas for next
 
 Steam engine, ploughs and deployers on carts, filters for
-the arm (only move certain items), chassis blocks for pistons, and ponder captions that stay readable from
+the arm (only move certain items), and ponder captions that stay readable from
 any angle.

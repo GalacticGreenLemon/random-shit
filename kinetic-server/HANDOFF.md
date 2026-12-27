@@ -72,7 +72,7 @@ unrelated stuff; keep this project in its folder).
   5. `git rm dist/KineticServer-<old>.jar`, `mkdir -p dist`, copy the new jar in
   6. commit, push, send the jar and screenshots, report
 
-## 4. Current state: 0.16.0
+## 4. Current state: 0.17.0
 
 Done (details in the README changelog): shafts, cogs, large cogs, gearbox, clutch, gearshift,
 gauges, hand crank, infinite motor (admin), water wheel and large water wheel (standing or
@@ -80,11 +80,16 @@ flat), windmill bearing with real-block sails, mechanical bearing, mill, press +
 mixer + basin, crushing wheels, fan (smelt/wash), drill, saw, deployer, harvester, funnel,
 conveyor belts, mechanical arm, item vault, cart assembler (minecart contraptions that carry
 running windmills, bearings, drills, saws, harvesters, chests), tunnel bores, mechanical
-piston + extension poles, rope pulley, gantry shaft/carriage, super glue, wrench (HUD,
+piston + extension poles, rope pulley, gantry shaft/carriage, chassis, super glue, wrench (HUD,
 rotate, pick up), Kinetic Guide (book + machine picker), 3D ponder scenes for every machine,
 the creative item menu, recipes for everything, placement helpers.
 
-**0.16.0 (just finished): belts between shafts.** Holding Conveyor Belts, right-click a level
+**0.17.0 (just finished): chassis.** `machine/impl/Chassis.java` holds one int of settings (a
+bit per sticky side in `Orient.SIX` order, then the reach), drawn with one of 64
+`chassis_<mask>` models. `Contraption.collect` walks `reach` blocks out from each sticky side.
+It rides as a `CarriedMachine` whose `settings` are saved and turned with the build.
+
+**0.16.0: belts between shafts.** Holding Conveyor Belts, right-click a level
 shaft, then a second shaft in line (same axis, straight out from its side), either level or
 exactly 45° (rise = run), up to 20 blocks counting both ends. The shafts become pulleys, the
 blocks between fill with belt, at one belt item per block. Breaking any part removes the whole
@@ -94,13 +99,11 @@ the old way. Code: `listener/BeltListener.java`, `machine/impl/Conveyor.java`.
 
 ### What the user was offered next (they haven't picked yet)
 
-1. **Chassis blocks**: frame blocks for pistons, bearings and gantries; anything touching a
-   chassis moves with it (big doors and moving rooms without gluing everything).
-2. **Steam engine**: Create's main mid-game power. Needs pipes, pumps, tanks and a boiler
+1. **Steam engine**: Create's main mid-game power. Needs pipes, pumps, tanks and a boiler
    first, so it's the biggest by far.
-3. **Machines on moving builds**: deployers and a new plough on carts and gantries.
-4. **Arm filters**: only move certain items.
-5. **Polish**: ponder captions stay readable from any angle (in the user's first ponder video
+2. **Machines on moving builds**: deployers and a new plough on carts and gantries.
+3. **Arm filters**: only move certain items.
+4. **Polish**: ponder captions stay readable from any angle (in the user's first ponder video
    captions got huge or clipped when walking around the stage); the guide book has a few
    half-empty overflow pages (a recipe line spilling onto its own page).
 
@@ -174,7 +177,7 @@ Package `dev.kinetic` (in `src/main/java`):
   join address, and runs a self-test at startup. The console prints `Resource pack
   self-test passed` and `<player> loaded the resource pack`.
 - `tools/generate_pack.py`: writes every model, texture and item definition into
-  `src/main/resources/pack/` (pack format 104, about 370 files). **Edit the script and
+  `src/main/resources/pack/` (pack format 104, about 500 files). **Edit the script and
   rerun it. Never hand-edit the JSON.** Helpers: `el(from, to, tex, rot=, faces=, uv_full=,
   tint=)`, `disc()` (polygon discs with no overlapping faces), `axle()`, `cap()`,
   `block_model(name, data)`. `tools/preview_models.py` renders rough previews.
@@ -311,7 +314,7 @@ there's no sound and some vanilla GUI bits are missing.
 ## 7. Suggested first message in the new chat
 
 > Continue the KineticServer project in `kinetic-server/` (read `kinetic-server/HANDOFF.md`,
-> `README.md` and `CLAUDE.md` first). We're on 0.16.0 (belts between shafts just shipped).
-> Next I want: <chassis blocks / steam engine / ...>. Same rules as before: bump the version,
+> `README.md` and `CLAUDE.md` first). We're on 0.17.0 (chassis just shipped).
+> Next I want: <steam engine / machines on moving builds / ...>. Same rules as before: bump the version,
 > changelog, rebuild, replace the jar in dist/, commit and push, test in a real 26.4 client
 > and send me the jar and screenshots.

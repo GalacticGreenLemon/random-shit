@@ -59,6 +59,7 @@ public enum KItem {
     ROPE_PULLEY("Rope Pulley", Text.BRASS, "Lowers the blocks hanging below it on a rope", "and winds them back up: lifts and elevators.", "Turn it one way to lower, the other to raise.", "Players standing on the build ride along.", "Uses 2 SU/RPM moving, plus 1 per 16 blocks."),
     GANTRY_SHAFT("Gantry Shaft", Text.STEEL, "A shaft with a rack: a track for", "Gantry Carriages. While it turns, the", "carriages on it move along the line."),
     GANTRY_CARRIAGE("Gantry Carriage", Text.BRASS, "Place it on the side of a Gantry Shaft", "and build on its front. While the shaft", "turns, it carries the build along until", "the shaft ends. Drills and saws on it work."),
+    CHASSIS("Chassis", Text.STEEL, "A frame for doors, lifts and moving rooms.", "Pistons, pulleys and gantries take along", "what touches its sticky (green) sides.", "Empty hand: switch the side you click", "(sneak: the side opposite).", "Wrench: reach further, up to 8 blocks."),
     SUPER_GLUE("Super Glue", Text.BRASS, "Right-click two corners to glue the blocks", "between them together. Pistons, pulleys and", "gantries move glued blocks as one.", "Sneak + right-click a glued block to unglue.", "Hold it to see the glue nearby."),
     WRENCH("Wrench", NamedTextColor.WHITE, "Right-click a machine to rotate it.", "Sneak + right-click to pick it up.", "Hold it to read speed and stress."),
     MACHINE_CASING("Machine Casing", NamedTextColor.WHITE, "A sturdy frame for building machines."),

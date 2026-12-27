@@ -282,6 +282,13 @@ def gearbox_model():
     return model({"all": GEARBOX, "particle": GEARBOX}, [el((0, 0, 0), (16, 16, 16), "all", uv_full=True)])
 
 
+def chassis_model(mask):
+    plain, sticky = f"{NS}:block/chassis", f"{NS}:block/chassis_sticky"
+    sides = {f: "sticky" if mask & (1 << i) else "plain" for i, f in enumerate(FACES)}
+    return model({"plain": plain, "sticky": sticky, "particle": plain},
+                 [el((0, 0, 0), (16, 16, 16), sides, uv_full=True)])
+
+
 def casing_model():
     return model({"all": CASING, "particle": CASING}, [el((0, 0, 0), (16, 16, 16), "all", uv_full=True)])
 
@@ -947,6 +954,30 @@ def vault_frame_texture():
     return img
 
 
+def chassis_texture(sticky):
+    """Log frame round a dark recess; a sticky side has a slime pad in it."""
+    rng = random.Random(43)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            edge = min(x, y, 15 - x, 15 - y)
+            if edge == 0:
+                c = jitter(rng, (74, 52, 32), 5)
+            elif edge < 3:
+                c = jitter(rng, (134, 100, 62), 7)
+            elif edge == 3:
+                c = jitter(rng, (58, 42, 28), 4)
+            elif sticky:
+                c = jitter(rng, (142, 206, 120) if edge == 4 else (112, 184, 92), 6)
+            else:
+                c = jitter(rng, (96, 72, 46) if (x + y) % 6 else (76, 56, 36), 5)
+            px[x, y] = c
+    for (x, y) in ((1, 1), (14, 1), (1, 14), (14, 14)):
+        px[x, y] = (196, 198, 200, 255)
+    return img
+
+
 def gearbox_texture():
     img = casing_texture()
     px = img.load()
@@ -1419,6 +1450,8 @@ def main():
     save(gantry_rack_texture(), "block/gantry_rack.png")
     save(vault_side_texture(), "block/vault_side.png")
     save(vault_frame_texture(), "block/vault_frame.png")
+    save(chassis_texture(False), "block/chassis.png")
+    save(chassis_texture(True), "block/chassis_sticky.png")
 
     # Half-height machines stand on a petrified oak slab, a block that never
     # generates; draw its bottom half as nothing so only our model shows.
@@ -1516,6 +1549,12 @@ def main():
     for mask in range(64):
         block_model(f"item_vault_{mask}", model(VAULT_TEX, vault_elements(mask)))
     block_model("item_vault", model(VAULT_TEX, vault_elements(0)))
+
+    # A chassis has one model per set of sticky sides (bits in the order of
+    # Orient.SIX, which FACES matches).
+    for mask in range(64):
+        block_model(f"chassis_{mask}", chassis_model(mask))
+    block_model("chassis", chassis_model(0b011111))
 
     block_model("deployer_body_punch", model({**DEPLOYER_TEX, "band": "minecraft:block/redstone_block"}, deployer_body()))
 

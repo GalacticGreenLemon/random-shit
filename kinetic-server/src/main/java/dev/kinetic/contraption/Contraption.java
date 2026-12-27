@@ -6,6 +6,7 @@ import dev.kinetic.machine.MachineManager;
 import dev.kinetic.machine.MachineType;
 import dev.kinetic.machine.Machine;
 import dev.kinetic.machine.impl.Bearing;
+import dev.kinetic.machine.impl.Chassis;
 import dev.kinetic.machine.impl.Sail;
 import dev.kinetic.machine.impl.Windmill;
 import dev.kinetic.util.Orient;
@@ -143,8 +144,9 @@ public final class Contraption {
 
     // ---------------------------------------------------------------- assembly
 
-    /** Machines a bearing's build can take along: the ones that work by moving. */
-    public static final Set<MachineType> ON_BEARINGS = Set.of(MachineType.DRILL, MachineType.SAW, MachineType.HARVESTER);
+    /** Machines a bearing's build can take along: the ones that work by moving, and the frames holding it. */
+    public static final Set<MachineType> ON_BEARINGS = Set.of(MachineType.DRILL, MachineType.SAW, MachineType.HARVESTER,
+            MachineType.CHASSIS);
 
     /** Whether a block can be part of a contraption (with the given machines allowed along). */
     private static boolean movable(MachineManager manager, Block b, Set<MachineType> machinesAllowed) {
@@ -191,7 +193,8 @@ public final class Contraption {
      * What a build takes along. A bearing or a cart takes everything touching
      * the block in front ({@link #WHOLE}); the linear movers take only what's
      * stuck to it, Create-style: blocks glued together with Super Glue, the
-     * neighbours of slime and honey blocks, and torches, carpets, ladders and
+     * neighbours of slime and honey blocks, the rows on a chassis's
+     * sticky sides, and torches, carpets, ladders and
      * the like sitting on it. A piston also pushes the blocks lined up in
      * front ({@link #PUSH}); a gantry carriage takes the block on its front.
      */
@@ -253,25 +256,30 @@ public final class Contraption {
                         : "Too big: more than " + maxBlocks + " blocks stuck together";
             }
             boolean sticky = glue != null && (b.getType() == Material.SLIME_BLOCK || b.getType() == Material.HONEY_BLOCK);
+            Chassis chassis = glue != null && manager.at(b) instanceof Chassis c ? c : null;
             for (BlockFace f : Orient.SIX) {
-                int nx = b.getX() + f.getModX(), ny = b.getY() + f.getModY(), nz = b.getZ() + f.getModZ();
-                int ahead = (nx - bearing.getX()) * facing.getModX() + (ny - bearing.getY()) * facing.getModY()
-                        + (nz - bearing.getZ()) * facing.getModZ();
-                if (ahead < 1) continue; // never reach behind the bearing
-                if (ny < world.getMinHeight() || ny >= world.getMaxHeight()) continue;
-                if (!world.isChunkLoaded(nx >> 4, nz >> 4)) {
-                    return "It reaches into an unloaded area";
-                }
-                Block n = world.getBlockAt(nx, ny, nz);
-                if (seen.contains(n)) continue;
-                // Slime and honey stick to their neighbours, but not to what's beyond
-                // the build's front: a pulley's platform resting on the floor mustn't
-                // lift the floor with it.
-                if (glue != null && !(sticky && f != facing) && !glue.joins(b, n) && !attached(b, f, n)
-                        && !(rule == Rule.PUSH && f == facing) && !carriageFront(manager, b, f)) {
-                    continue; // not stuck to this one (another block may still bring it)
-                }
-                if (movable(manager, n, machinesAllowed)) {
+                boolean pulls = chassis != null && chassis.sticky(f);
+                int reach = pulls ? chassis.reach() : 1;
+                for (int i = 1; i <= reach; i++) {
+                    int nx = b.getX() + f.getModX() * i, ny = b.getY() + f.getModY() * i, nz = b.getZ() + f.getModZ() * i;
+                    int ahead = (nx - bearing.getX()) * facing.getModX() + (ny - bearing.getY()) * facing.getModY()
+                            + (nz - bearing.getZ()) * facing.getModZ();
+                    if (ahead < 1) break; // never reach behind the bearing
+                    if (ny < world.getMinHeight() || ny >= world.getMaxHeight()) break;
+                    if (!world.isChunkLoaded(nx >> 4, nz >> 4)) {
+                        return "It reaches into an unloaded area";
+                    }
+                    Block n = world.getBlockAt(nx, ny, nz);
+                    if (seen.contains(n)) continue;
+                    // Slime and honey stick to their neighbours, but not to what's beyond
+                    // the build's front: a pulley's platform resting on the floor mustn't
+                    // lift the floor with it. (A chassis has its sides set by the player.)
+                    if (glue != null && !pulls && !(chassis != null && manager.at(n) instanceof Chassis)
+                            && !(sticky && f != facing) && !glue.joins(b, n) && !attached(b, f, n)
+                            && !(rule == Rule.PUSH && f == facing) && !carriageFront(manager, b, f)) {
+                        break; // not stuck to this one (another block may still bring it)
+                    }
+                    if (!movable(manager, n, machinesAllowed)) break;
                     seen.add(n);
                     queue.add(n);
                 }
@@ -323,7 +331,9 @@ public final class Contraption {
                 double angle = machine instanceof Bearing bearingMachine ? bearingMachine.rot() : 0;
                 boolean reverse = machine instanceof Windmill windmill && windmill.reversed();
                 if (!(machine instanceof Bearing)) machine.onRemoved();
-                machines.add(new CarriedMachine(offset, machine.type(), machine.facing(), sub, reverse, angle));
+                CarriedMachine carried = new CarriedMachine(offset, machine.type(), machine.facing(), sub, reverse, angle);
+                if (machine instanceof Chassis c) carried.settings = c.settings();
+                machines.add(carried);
                 manager.remove(machine);
                 manager.markChunkDirty(machine.pos());
             } else {
@@ -411,7 +421,10 @@ public final class Contraption {
             return;
         }
         BlockFace facing = BlockRotation.rotate(m.facing, axis, quarters);
-        Machine placed = manager.place(m.type, target, facing, null, null, x -> x.setFacing(facing));
+        Machine placed = manager.place(m.type, target, facing, null, null, x -> {
+            x.setFacing(facing);
+            if (x instanceof Chassis c) c.setSettings(Chassis.rotate(m.settings, axis, quarters));
+        });
         if (placed instanceof Windmill windmill) windmill.setReversed(m.reverse);
         if (placed instanceof Bearing bearingMachine && m.sub != null) {
             // Its build turns around the bearing's axis; turned a quarter or
@@ -778,7 +791,7 @@ public final class Contraption {
                 Vector3i offset = new Vector3i(Integer.parseInt(xyz[0]), Integer.parseInt(xyz[1]), Integer.parseInt(xyz[2]));
                 String what = line.substring(semi + 1);
                 if (what.startsWith("machine:")) {
-                    // machine:TYPE:FACING:reverse:angle, then its build as >-lines.
+                    // machine:TYPE:FACING:reverse:angle:settings, then its build as >-lines.
                     String[] parts = what.split(":");
                     MachineType type = MachineType.valueOf(parts[1]);
                     BlockFace facing = CarriedMachine.facingOf(parts[2]);
@@ -788,7 +801,9 @@ public final class Contraption {
                     for (int j = i + 1; j < lines.size() && lines.get(j).startsWith(">"); j++) subLines.add(lines.get(j).substring(1));
                     Contraption sub = subLines.isEmpty() ? null : deserialize(Orient.axisOf(facing), subLines);
                     if (CarriedMachine.CARRIABLE.contains(type)) {
-                        machines.add(new CarriedMachine(offset, type, facing, sub, reverse, angle));
+                        CarriedMachine m = new CarriedMachine(offset, type, facing, sub, reverse, angle);
+                        if (parts.length > 5) m.settings = Integer.parseInt(parts[5]);
+                        machines.add(m);
                     }
                     continue;
                 }

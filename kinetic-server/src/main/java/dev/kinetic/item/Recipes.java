@@ -131,6 +131,8 @@ public final class Recipes {
                 Map.of('X', exact(KItem.IRON_SHEET), 'S', shaft));
         shaped(plugin, KItem.GANTRY_CARRIAGE, 1, new String[]{"L", "C", "G"},
                 Map.of('L', new RecipeChoice.MaterialChoice(Tag.WOODEN_SLABS), 'C', casing, 'G', cog));
+        shaped(plugin, KItem.CHASSIS, 4, new String[]{"L", "C", "L"},
+                Map.of('L', new RecipeChoice.MaterialChoice(Tag.LOGS), 'C', casing));
         shapeless(plugin, KItem.SUPER_GLUE, 1, mat(Material.SLIME_BALL), mat(Material.SLIME_BALL), exact(KItem.IRON_SHEET));
         shaped(plugin, KItem.WRENCH, 1, new String[]{"N N", " I ", " S "},
                 Map.of('N', mat(Material.IRON_NUGGET), 'I', mat(Material.IRON_INGOT), 'S', mat(Material.STICK)));

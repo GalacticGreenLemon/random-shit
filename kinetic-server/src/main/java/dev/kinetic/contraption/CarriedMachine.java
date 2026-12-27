@@ -5,6 +5,7 @@ import dev.kinetic.machine.Machine;
 import dev.kinetic.machine.MachineManager;
 import dev.kinetic.machine.MachineType;
 import dev.kinetic.machine.Network;
+import dev.kinetic.machine.impl.Chassis;
 import dev.kinetic.machine.impl.Saw;
 import dev.kinetic.util.Orient;
 import dev.kinetic.util.Pos;
@@ -42,7 +43,8 @@ import java.util.function.Consumer;
 public final class CarriedMachine {
     /** Machines a minecart can carry. */
     public static final Set<MachineType> CARRIABLE = Set.of(
-            MachineType.WINDMILL, MachineType.MECHANICAL_BEARING, MachineType.DRILL, MachineType.SAW, MachineType.HARVESTER);
+            MachineType.WINDMILL, MachineType.MECHANICAL_BEARING, MachineType.DRILL, MachineType.SAW, MachineType.HARVESTER,
+            MachineType.CHASSIS);
     private static final ItemStack PICKAXE = new ItemStack(Material.IRON_PICKAXE);
     /** Biggest turn sent as one animation step (the client moves things in straight lines between steps). */
     private static final double MAX_STEP = 12;
@@ -54,6 +56,8 @@ public final class CarriedMachine {
     final Contraption sub;
     boolean reverse;
     double angle;
+    /** A chassis's sticky sides and reach. */
+    int settings;
     double rpm;
     /** A bearing boring through from a cart: ticks left of the turn it makes before the cart goes on. */
     int sweep;
@@ -100,6 +104,7 @@ public final class CarriedMachine {
         CarriedMachine m = new CarriedMachine(BlockRotation.rotate(offset, around, quarters), type,
                 BlockRotation.rotate(facing, around, quarters), sub == null ? null : sub.rotated(around, quarters), reverse, angle);
         m.rpm = rpm;
+        m.settings = Chassis.rotate(settings, around, quarters);
         return m;
     }
 
@@ -113,6 +118,7 @@ public final class CarriedMachine {
         despawn();
         Machine model = type.create(manager, Pos.of(at.getBlock()));
         model.setFacing(facing);
+        if (model instanceof Chassis c) c.setSettings(settings);
         parts = model.partsForDrawing();
         spinAxis = model.spinAxisVector();
         for (DisplayPart part : parts) {
@@ -332,10 +338,10 @@ public final class CarriedMachine {
 
     // ------------------------------------------------------------ persistence
 
-    /** {@code dx,dy,dz;machine:TYPE:FACING:reverse:angle}, then the bearing's build, one {@code >}-prefixed line per block. */
+    /** {@code dx,dy,dz;machine:TYPE:FACING:reverse:angle:settings}, then the bearing's build, one {@code >}-prefixed line per block. */
     void serialize(List<String> out) {
         out.add(offset.x + "," + offset.y + "," + offset.z + ";machine:" + type.name() + ":" + facing.name() + ":"
-                + reverse + ":" + Math.round(angle * 100) / 100.0);
+                + reverse + ":" + Math.round(angle * 100) / 100.0 + ":" + settings);
         if (sub != null) for (String line : sub.serialize()) out.add(">" + line);
     }
 
