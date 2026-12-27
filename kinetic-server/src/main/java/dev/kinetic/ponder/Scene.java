@@ -130,6 +130,17 @@ public final class Scene {
         });
     }
 
+    /** Part of a belt connected between shafts (see {@link dev.kinetic.machine.impl.Conveyor#joinBelt}). */
+    Scene belt(String id, int x, int y, int z, BlockFace facing, int part, int slope, double rpm) {
+        return step(s -> {
+            Session.MachineThing m = s.machine(id, MachineType.CONVEYOR, v(x, y, z), facing, rpm,
+                    c -> ((dev.kinetic.machine.impl.Conveyor) c).joinBelt(1, part, slope, facing));
+            m.rpm = rpm;
+            s.sound(Sound.BLOCK_WOOL_PLACE, 1f);
+            return 2;
+        });
+    }
+
     Scene block(String id, Material m, int x, int y, int z) {
         return block(id, m.createBlockData(), x, y, z);
     }

@@ -1,0 +1,194 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "casing": "kinetic:block/casing",
+    "belt": "kinetic:block/belt_reverse",
+    "roller": "kinetic:block/axle",
+    "frame": "minecraft:block/polished_andesite",
+    "particle": "kinetic:block/casing"
+  },
+  "elements": [
+    {
+      "from": [
+        1.5,
+        0,
+        0
+      ],
+      "to": [
+        14.5,
+        7,
+        16
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            1.5,
+            0.0,
+            14.5,
+            16.0
+          ],
+          "texture": "#frame"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            4.5,
+            16.0,
+            11.5
+          ],
+          "texture": "#frame"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            4.5,
+            16.0,
+            11.5
+          ],
+          "texture": "#frame"
+        }
+      }
+    },
+    {
+      "from": [
+        1.5,
+        7,
+        0
+      ],
+      "to": [
+        14.5,
+        8,
+        16
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            1.5,
+            0.0,
+            14.5,
+            16.0
+          ],
+          "texture": "#belt"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            7.5,
+            16.0,
+            8.5
+          ],
+          "texture": "#roller"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            7.5,
+            16.0,
+            8.5
+          ],
+          "texture": "#roller"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        1.5,
+        7.5,
+        16
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            7.25,
+            0.0,
+            8.75,
+            16.0
+          ],
+          "texture": "#casing"
+        },
+        "down": {
+          "uv": [
+            7.25,
+            0.0,
+            8.75,
+            16.0
+          ],
+          "texture": "#casing"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            4.25,
+            16.0,
+            11.75
+          ],
+          "texture": "#casing"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            4.25,
+            16.0,
+            11.75
+          ],
+          "texture": "#casing"
+        }
+      }
+    },
+    {
+      "from": [
+        14.5,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        7.5,
+        16
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            7.25,
+            0.0,
+            8.75,
+            16.0
+          ],
+          "texture": "#casing"
+        },
+        "down": {
+          "uv": [
+            7.25,
+            0.0,
+            8.75,
+            16.0
+          ],
+          "texture": "#casing"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            4.25,
+            16.0,
+            11.75
+          ],
+          "texture": "#casing"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            4.25,
+            16.0,
+            11.75
+          ],
+          "texture": "#casing"
+        }
+      }
+    }
+  ]
+}

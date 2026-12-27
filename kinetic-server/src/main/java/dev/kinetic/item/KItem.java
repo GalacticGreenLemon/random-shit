@@ -44,7 +44,7 @@ public enum KItem {
     DRILL("Rotary Drill", Text.BRASS, "Breaks the block in front of it.", "Uses 4 SU/RPM."),
     SAW("Mechanical Saw", Text.BRASS, "Facing sideways: fells trees, cuts bamboo,", "sugar cane and cactus in front of it.", "Facing up: saws logs dropped on it into", "planks (6 per log). Uses 4 SU/RPM."),
     FAN("Industrial Fan", Text.BRASS, "Blows (or sucks) along its facing.", "Through lava or fire: smelts items.", "Through water: washes items.", "Uses 2 SU/RPM."),
-    CONVEYOR("Conveyor Belt", Text.BRASS, "Moves anything on top of it.", "Delivers into chests and machines.", "Uses 1 SU/RPM per segment."),
+    CONVEYOR("Conveyor Belt", Text.BRASS, "Right-click a shaft, then another in line,", "to connect a belt (level or 45°).", "Sneak to lay it one block at a time.", "Moves anything on top of it and delivers", "into chests and machines. Uses 1 SU/RPM per block."),
     DEPOT("Depot", Text.BRASS, "Holds a stack of items.", "A Power Press directly above works on it.", "Right-click to put items on or take them off."),
     BASIN("Basin", Text.BRASS, "Holds items for a Mechanical Mixer above it.", "Drop, convey or right-click items in.", "Finished items go into a chest below,", "or take them out with a funnel or by hand."),
     MIXER("Mechanical Mixer", Text.BRASS, "Put it on top of a Basin. Mixes what's in", "the basin by any shapeless crafting recipe:", "dyes, concrete powder, books and more.", "Power from above or meshing cogwheels.", "Uses 4 SU/RPM."),

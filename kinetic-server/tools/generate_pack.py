@@ -507,18 +507,67 @@ FAN_TEX = {"casing": CASING, "grill": IRON_BARS, "hub": IRON, "blade": COPPER, "
 
 def conveyor_model(belt_tex):
     # Facing north (items move towards -Z). Half a block tall: the collision
-    # block is a bottom slab, so things ride at y + 0.5.
+    # block is a bottom slab, so things ride at y + 0.5. It covers its whole
+    # footprint down to y=0, because the invisible slab hides the top of the
+    # block below.
     return model(
         {"casing": CASING, "belt": belt_tex, "roller": AXLE, "frame": ANDESITE, "particle": CASING},
         [
-            el((1.5, 1.5, 1.5), (14.5, 7, 14.5), "frame"),
+            el((1.5, 0, 1.5), (14.5, 7, 14.5), "frame"),
             el((1.5, 7, 0), (14.5, 8, 16), {"up": "belt", "*": "roller"}),
-            el((1.5, 1, 0), (14.5, 7, 1.5), "roller"),
-            el((1.5, 1, 14.5), (14.5, 7, 16), "roller"),
+            el((1.5, 0, 0), (14.5, 7, 1.5), "roller"),
+            el((1.5, 0, 14.5), (14.5, 7, 16), "roller"),
             el((0, 0, 0), (1.5, 9, 16), "casing"),
             el((14.5, 0, 0), (16, 9, 16), "casing"),
         ],
     )
+
+
+def belt_middle_model(belt_tex):
+    # A stretch of a belt connected between shafts: continuous, with low side
+    # rails and no end rollers. Its ends are left open (the next part of the
+    # belt covers them), so it also works stretched and tipped for slopes.
+    # Level, it covers its whole footprint down to y=0: the invisible slab
+    # under it hides the top of the block below.
+    sides = ("up", "down", "east", "west")
+    return model(
+        {"casing": CASING, "belt": belt_tex, "roller": AXLE, "frame": ANDESITE, "particle": CASING},
+        [
+            el((1.5, 0, 0), (14.5, 7, 16), "frame", faces=("down", "east", "west")),
+            el((1.5, 7, 0), (14.5, 8, 16), {"up": "belt", "*": "roller"}, faces=("up", "east", "west")),
+            el((0, 0, 0), (1.5, 7.5, 16), "casing", faces=sides),
+            el((14.5, 0, 0), (16, 7.5, 16), "casing", faces=sides),
+        ],
+    )
+
+
+def belt_pulley_model(belt_tex, front=0.0):
+    # The end of a connected belt, where its shaft was: the belt wraps a
+    # roller behind the shaft, and housings either side carry the shaft.
+    # Facing north: the belt carries on towards -Z. On slopes the belt reaches
+    # out to the block's corner (front < 0) once the model is tipped 45°.
+    rails = ("up", "down", "east", "west")
+    return model(
+        {"casing": CASING, "belt": belt_tex, "roller": AXLE, "frame": ANDESITE, "particle": CASING},
+        [
+            el((1.5, 0, front), (14.5, 7, 13), "frame", faces=("down", "east", "west")),
+            el((1.5, 7, front), (14.5, 8, 13), {"up": "belt", "*": "roller"}, faces=("up", "east", "west")),
+            el((1.5, 0, 13), (14.5, 7.5, 16), "roller"),
+            el((0, 0, front), (1.5, 7.5, 3), "casing", faces=rails),
+            el((14.5, 0, front), (16, 7.5, 3), "casing", faces=rails),
+            el((0, 0, 3), (1.5, 11, 13), "casing"),
+            el((14.5, 0, 3), (16, 11, 13), "casing"),
+            el((0, 0, 13), (1.5, 7.5, 16), "casing", faces=("up", "down", "east", "west", "south")),
+            el((14.5, 0, 13), (16, 7.5, 16), "casing", faces=("up", "down", "east", "west", "south")),
+        ],
+    )
+
+
+def belt_base_model():
+    # A mounting plate under a sloped belt part standing on a block: covers
+    # the top of that block, which the invisible slab hides.
+    return model({"frame": ANDESITE, "casing": CASING, "particle": CASING},
+                 [el((0, 0, 0), (16, 1.5, 16), {"up": "frame", "*": "casing"})])
 
 
 def depot_model():
@@ -1429,6 +1478,11 @@ def main():
     block_model("sail_panel", model(SAIL_TEX, sail_elements()), dyed=True)
     for name, tex in (("conveyor", BELT_IDLE), ("conveyor_forward", BELT), ("conveyor_reverse", BELT_REV)):
         block_model(name, conveyor_model(tex))
+    for suffix, tex in (("", BELT_IDLE), ("_forward", BELT), ("_reverse", BELT_REV)):
+        block_model("belt_middle" + suffix, belt_middle_model(tex))
+        block_model("belt_pulley" + suffix, belt_pulley_model(tex))
+        block_model("belt_pulley_slope" + suffix, belt_pulley_model(tex, front=8 - 8 * math.sqrt(2)))
+    block_model("belt_base", belt_base_model())
 
     # Multi-part machines: one model per part, plus a combined model for the item icon.
     multipart = {

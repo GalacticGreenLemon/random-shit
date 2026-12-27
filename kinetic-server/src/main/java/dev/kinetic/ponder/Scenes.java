@@ -409,18 +409,38 @@ final class Scenes {
     // -------------------------------------------------------------- logistics
 
     private static Scene belt() {
+        Color pick = Color.fromRGB(0xF2C94C);
+        int start = dev.kinetic.machine.impl.Conveyor.START, mid = dev.kinetic.machine.impl.Conveyor.MIDDLE,
+                end = dev.kinetic.machine.impl.Conveyor.END;
         return new Scene("Conveyor Belt", 5, 3).floor()
-                .place("b0", CONVEYOR, 0, 0, 1, EAST, 32).place("b1", CONVEYOR, 1, 0, 1, EAST, 32)
-                .place("b2", CONVEYOR, 2, 0, 1, EAST, 32).place("b3", CONVEYOR, 3, 0, 1, EAST, 32)
-                .block("chest", "chest[facing=west]", 4, 0, 1)
-                .say("Conveyor Belts carry items, mobs and players along.", 1.5f, 0.6f, 1.5f, 50)
-                .item("i1", Material.COPPER_INGOT, 0.4f, 0.45f, 1.5f).move("i1", 3.8f, 0.45f, 1.5f, 50)
-                .idle(25).item("i2", Material.IRON_INGOT, 0.4f, 0.45f, 1.5f).move("i2", 3.8f, 0.45f, 1.5f, 50).idle(25)
+                .place("s0", SHAFT, 0, 0, 2, SOUTH, 32).place("s3", SHAFT, 3, 0, 2, SOUTH, 32)
+                .place("motor", INFINITE_MOTOR, 0, 0, 1, SOUTH, 32)
+                .block("chest", "chest[facing=west]", 4, 0, 2)
+                .say("To lay a belt, right-click a shaft with Conveyor Belts...", 1.5f, 1.2f, 2.5f, 40)
+                .glow(pick, "s0").idle(30)
+                .say("...then a second shaft in line with it.", 3.5f, 1.2f, 2.5f, 30)
+                .glow(pick, "s3").idle(25)
+                .remove("s0", "s3")
+                .belt("b0", 0, 0, 2, EAST, start, 0, 32).belt("b1", 1, 0, 2, EAST, mid, 0, 32)
+                .belt("b2", 2, 0, 2, EAST, mid, 0, 32).belt("b3", 3, 0, 2, EAST, end, 0, 32)
+                .say("The shafts become its pulleys. It takes one belt per block, up to 20.", 1.5f, 1f, 2.5f, 60)
+                .item("i1", Material.COPPER_INGOT, 0.4f, 0.45f, 2.5f).move("i1", 3.8f, 0.45f, 2.5f, 45)
+                .idle(25).item("i2", Material.IRON_INGOT, 0.4f, 0.45f, 2.5f).move("i2", 3.8f, 0.45f, 2.5f, 45).idle(20)
                 .remove("i1").sound(Sound.ENTITY_ITEM_PICKUP, 1f)
-                .say("At the end, they deliver into chests, furnaces, mills and depots.", 4.5f, 1f, 1.5f, 30)
+                .say("Belts carry items, mobs and players, and deliver into chests and machines.", 3f, 1f, 2.5f, 25)
                 .remove("i2").sound(Sound.ENTITY_ITEM_PICKUP, 1.1f)
                 .idle(30)
-                .say("Belts in a line drive each other. Click a belt's end to make it longer.", 1.5f, 0.6f, 1.5f, 70)
+                .place("u0", SHAFT, 0, 0, 0, SOUTH, 32).place("u3", SHAFT, 3, 3, 0, SOUTH, 32)
+                .say("Belts can also climb or drop at 45°: as many blocks up as along.", 1.5f, 1.5f, 0.5f, 40)
+                .glow(pick, "u0", "u3").idle(30)
+                .remove("u0", "u3")
+                .belt("u0", 0, 0, 0, EAST, start, 1, 32).belt("u1", 1, 1, 0, EAST, mid, 1, 32)
+                .belt("u2", 2, 2, 0, EAST, mid, 1, 32).belt("u3", 3, 3, 0, EAST, end, 1, 32)
+                .block("top", "chest[facing=west]", 4, 3, 0)
+                .item("i3", Material.GOLD_INGOT, 0.5f, 0.45f, 0.5f).move("i3", 3.6f, 3.55f, 0.5f, 55).idle(55)
+                .remove("i3").sound(Sound.ENTITY_ITEM_PICKUP, 1.2f)
+                .say("Breaking any part takes the whole belt down and gives the belts back.", 1.5f, 1.5f, 1.5f, 60)
+                .say("Sneak to lay belt one block at a time instead.", 1.5f, 1.5f, 1.5f, 50)
                 .idle(20);
     }
 

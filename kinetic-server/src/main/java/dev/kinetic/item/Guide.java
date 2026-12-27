@@ -134,8 +134,8 @@ public final class Guide {
                                 "Breaks the block in front of it, with iron-pickaxe drops, and hurts mobs in the way. 4 SU per RPM."))),
                 new Chapter("Logistics", "Moving items between machines.", List.of(
                         new Entry("Conveyor Belt", KItem.CONVEYOR, "3 dried kelp on top, shaft / casing / shaft below (makes 4)",
-                                "Carries items, mobs and players, and delivers items into chests, hoppers, furnaces, mills and depots at its end. Belts in a line drive each other.",
-                                "1 SU per RPM each."),
+                                "Holding belts, right-click a level shaft, then a second shaft in line with it: level, or 45° up or down. The shafts become pulleys and the belt fills in between, one belt per block, up to 20. Breaking any part takes it all down and gives the belts back.",
+                                "Carries items, mobs and players, and delivers into chests, hoppers, furnaces, mills and depots at its end. Sneak to lay belt one block at a time; belts in a line drive each other. 1 SU per RPM per block."),
                         new Entry("Depot", KItem.DEPOT, "machine casing + smooth stone slab",
                                 "Holds one stack. Right-click to put items on or take them off. A press above works on it, and its results wait on the depot."),
                         new Entry("Funnel", KItem.FUNNEL, "an iron sheet above dried kelp (makes 2)",

@@ -96,7 +96,7 @@ Placing things against machines puts them where you most likely want them
 
 - a shaft, cogwheel, clutch, gearshift or gauge against the **side of a shaft line**
   goes on the end of that line (the end nearest where you clicked)
-- a conveyor against the **top or end of a belt** makes the belt longer
+- a conveyor against the **top or end of a belt** laid block by block makes the belt longer
 - a cogwheel against a large cogwheel goes in the diagonal spot where they mesh;
   same-size cogwheels against a rim go where they mesh
 - a crushing wheel against a crushing wheel's side goes across a one-block gap, paired
@@ -229,6 +229,28 @@ Pistons and pulleys remember how far out they are through restarts, and anything
 when the server stops is put down first. While a build is moving its blocks have no
 collision, so riders are held up by the plugin rather than standing on real blocks.
 
+## Belts between shafts
+
+Hold Conveyor Belts and right-click a level shaft, then a second shaft in line with it (the
+two must point the same way, with the second straight out from the first one's side). The
+second shaft can be level with the first or exactly 45° up or down from it: as many blocks up
+as along. While you aim, dots show where the belt will go, red where something's in the way.
+The shafts become the belt's **pulleys**, the only parts that take a shaft, and the belt
+fills in between: one Conveyor Belt per block, up to 20 blocks counting both ends. Click the
+first shaft again to cancel.
+
+Breaking any part of the belt (by hand or with a sneaking wrench) takes the whole belt down,
+gives all its belts back and leaves the two shafts. The wrench doesn't turn a connected belt.
+
+Level belts carry items, mobs and players the same as before. On a **45° belt**, items are
+picked up onto the belt and ride its slope, then come off at the far pulley onto a belt
+beyond it, into a chest or machine, or onto the floor; they stay on the belt through
+restarts, and drop where they were if it's broken. Players and mobs are pushed along and
+hop up the steps going uphill. Belts in a line still drive each other, so a level belt can
+feed into the foot of a slope.
+
+Sneak to lay belt one block at a time the old way (shafts on the sides of any segment).
+
 ## Mechanical arms and item vaults
 
 A **Mechanical Arm** carries items from block to block, so a factory doesn't need long funnel
@@ -280,7 +302,7 @@ the arrows at the bottom turn the pages. Breaking a block drops what's in it.
 | Mechanical Saw | Facing sideways: fells the whole tree in front of it (only natural trees, so it won't eat your house), and cuts bamboo, sugar cane, cactus, kelp, melons and pumpkins. Facing up: saws logs dropped on it into planks (6 per log), output like the mill. 4 SU/RPM. |
 | Mechanical Harvester | Needs no power: works when it moves, built onto a minecart contraption or a bearing's build. Picks ripe crops in its own space and the one it faces, and replants them; takes sweet berries; cuts sugar cane, cactus and bamboo (leaving the bottom block), melons and pumpkins. |
 | Industrial Fan | Pushes or pulls entities. Air through **lava, fire or a lit campfire** smelts items in the flow; air through **water** washes them (gravel → flint + iron nuggets, concrete powder → concrete, dyed wool → white...). |
-| Conveyor Belt | Half a block tall. Carries items, mobs and players. Delivers into chests, hoppers, furnaces, mills and depots at the end. Belts in a line drive each other. |
+| Conveyor Belt | Half a block tall. Right-click a shaft, then another in line with it, to connect a belt between them, level or at 45° (see **Belts between shafts**); sneak to lay it block by block. Carries items, mobs and players. Delivers into chests, hoppers, furnaces, mills and depots at the end. Belts in a line drive each other. 1 SU/RPM per block. |
 | Depot | Half-height stand that holds one stack. Right-click to put items on or take them off; items dropped on it or delivered by a belt land on it. A press above works on it, and the results wait on the depot. |
 | Basin | Needs no power. Half a block tall: items dropped or thrown in land on its floor, and belts, funnels and right-clicks put items in too. A **Mechanical Mixer** above it works on what it holds. Finished items go straight into a chest or depot underneath, or wait in the basin for a funnel (or an empty hand) to take them out. |
 | Mechanical Mixer | Sits on top of a basin and stirs its contents into anything a **shapeless** crafting recipe makes from them: dyes (red + yellow → orange), concrete powder, books, fire charges, stews, mossy cobblestone, even shapeless machine recipes. It also makes two things crafting can't: 4 dirt + a water bucket → 4 mud, and 2 sand + 2 gravel + a water bucket → 4 clay balls (the bucket comes back empty). One batch at a time, longer for recipes with more ingredients (about 4 s for concrete powder at 32 RPM). Power from above or from meshing cogwheels. 4 SU/RPM. |
@@ -473,9 +495,21 @@ With a vanilla 26.4 client joining that server:
   keeping its targets through a restart, and going back to work when a broken output vault
   was replaced
 - the arm and vault ponder scenes
+- belts connected between shafts from the client: a 9-block level belt (it took 9 belts in
+  survival) carrying iron into a chest; a 45° belt rising 5 blocks carrying gold and diamonds
+  up into a chest, fed by level belts at its foot; one dropping 5 blocks into a chest; a
+  player carried to the top of a slope; items on a stopped slope surviving a restart; and
+  mining one part of a slope in survival bringing the whole belt down, both shafts back and
+  6 belts plus the riding items dropped
+- belt arrows on both slopes pointing the way things move, matching the level belts feeding them
+- the new belt ponder scene
 
 ## Changelog
 
+- **0.16.0**: **Belts between shafts**: right-click two shafts with Conveyor Belts to connect
+  a belt up to 20 blocks long, level or at 45°, with pulleys where the shafts were. Breaking
+  any part takes it all down and gives the belts back. New belt ponder scene and guide entry.
+  Fixed a thin see-through line along the bottom of belts laid block by block.
 - **0.15.0**: **Mechanical Arm** moves items between up to 16 marked blocks, with a jointed
   arm that reaches for each one. **Item Vault** is storage that joins into one big store.
   Guide entries and ponder scenes for both. The wrench readout now waits a moment so it
@@ -541,6 +575,6 @@ With a vanilla 26.4 client joining that server:
 
 ## Ideas for next
 
-Belts that span multiple blocks, steam engine, ploughs and deployers on carts, filters for
+Steam engine, ploughs and deployers on carts, filters for
 the arm (only move certain items), chassis blocks for pistons, and ponder captions that stay readable from
 any angle.

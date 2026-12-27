@@ -79,6 +79,7 @@ public final class MachineListener implements Listener {
         if (dev.kinetic.item.Guide.is(e.getItem())) return; // reading about it (GuideListener)
         if (dev.kinetic.item.KItem.SUPER_GLUE.matches(e.getItem())) return; // gluing (GlueListener)
         if (ArmListener.consumed(e.getPlayer())) return; // marking an arm's targets (ArmListener)
+        if (BeltListener.consumed(e.getPlayer())) return; // connecting a belt between shafts (BeltListener)
         Player p = e.getPlayer();
         Block clicked = e.getClickedBlock();
         Machine target = manager.at(clicked);
@@ -292,6 +293,10 @@ public final class MachineListener implements Listener {
         } else if (type == MachineType.CONVEYOR && on instanceof Conveyor belt
                 && (face == BlockFace.UP || Orient.axisOf(face) == Orient.axisOf(belt.facing()))) {
             // Clicking the top or an end of a belt makes it longer.
+            if (belt.beltId() != 0) {
+                p.sendActionBar(Text.info("This belt runs between two shafts: break it and connect a longer one"));
+                return;
+            }
             BlockFace f = belt.facing();
             BlockFace dir = face != BlockFace.UP ? face
                     : towardsLook(f, (at.getX() - 0.5) * f.getModX() + (at.getZ() - 0.5) * f.getModZ(), p);

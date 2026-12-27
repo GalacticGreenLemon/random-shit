@@ -456,10 +456,12 @@ public final class Session {
         private int until;
         private float drop;
 
-        MachineThing(MachineType type, Vector3f cell, BlockFace facing, double speed) {
+        MachineThing(MachineType type, Vector3f cell, BlockFace facing, double speed,
+                     java.util.function.Consumer<Machine> setup) {
             this.cell = new Vector3f(cell);
             model = type.create(manager, Pos.of(anchor.getBlock()));
             model.setFacing(facing);
+            if (setup != null) setup.accept(model);
             parts = model.partsForDrawing(speed);
             axis = model.spinAxisVector();
             drop = 0.7f;
@@ -693,7 +695,13 @@ public final class Session {
     }
 
     MachineThing machine(String id, MachineType type, Vector3f cell, BlockFace facing, double speed) {
-        MachineThing t = new MachineThing(type, cell, facing, speed);
+        return machine(id, type, cell, facing, speed, null);
+    }
+
+    /** A machine set up by {@code setup} before it's drawn (a belt part, say). */
+    MachineThing machine(String id, MachineType type, Vector3f cell, BlockFace facing, double speed,
+                         java.util.function.Consumer<Machine> setup) {
+        MachineThing t = new MachineThing(type, cell, facing, speed, setup);
         t.rpm = speed;
         add(id, t);
         return t;
